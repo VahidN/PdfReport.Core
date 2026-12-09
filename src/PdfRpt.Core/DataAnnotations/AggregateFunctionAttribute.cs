@@ -1,26 +1,21 @@
-﻿using System;
-using PdfRpt.Core.Contracts;
+﻿using PdfRpt.Core.Contracts;
 
-namespace PdfRpt.DataAnnotations
+namespace PdfRpt.Core.DataAnnotations;
+
+/// <summary>
+///     Defining how a property of MainTableDataSource should be rendered as a column's cell.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class AggregateFunctionAttribute : Attribute
 {
     /// <summary>
-    /// Defining how a property of MainTableDataSource should be rendered as a column's cell.
+    ///     Defining how a property of MainTableDataSource should be rendered as a column's cell.
     /// </summary>
-    [AttributeUsage(AttributeTargets.Property, AllowMultiple = false)]
-    public sealed class AggregateFunctionAttribute : Attribute
-    {
-        /// <summary>
-        /// Defining how a property of MainTableDataSource should be rendered as a column's cell.
-        /// </summary>
-        /// <param name="aggregateFunction">Using predefined aggregate functions.</param>
-        public AggregateFunctionAttribute(AggregateFunction aggregateFunction)
-        {
-            AggregateFunction = aggregateFunction;
-        }
+    /// <param name="aggregateFunction">Using predefined aggregate functions.</param>
+    public AggregateFunctionAttribute(AggregateFunction aggregateFunction) => AggregateFunction = aggregateFunction;
 
-        /// <summary>
-        /// Using predefined aggregate functions.
-        /// </summary>
-        public AggregateFunction AggregateFunction { get; private set; }
-    }
+    /// <summary>
+    ///     Using predefined aggregate functions.
+    /// </summary>
+    public AggregateFunction AggregateFunction { get; }
 }

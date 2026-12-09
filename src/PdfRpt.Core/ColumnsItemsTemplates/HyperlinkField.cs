@@ -1,114 +1,133 @@
-﻿using System;
-using System.Collections.Generic;
-using iTextSharp.text;
+﻿using iTextSharp.text;
 using iTextSharp.text.pdf;
 using PdfRpt.Core.Contracts;
 using PdfRpt.Core.Helper;
 
-namespace PdfRpt.ColumnsItemsTemplates
+namespace PdfRpt.Core.ColumnsItemsTemplates;
+
+/// <summary>
+///     Displaying current cell's data as a hyperlink
+/// </summary>
+public class HyperlinkField : IColumnItemsTemplate
 {
+    private readonly bool _fontUnderline;
+    private readonly BaseColor _foreColor;
+
     /// <summary>
-    /// Displaying current cell's data as a hyperlink
+    ///     ctor.
     /// </summary>
-    public class HyperlinkField : IColumnItemsTemplate
+    /// <param name="foreColor"></param>
+    /// <param name="fontUnderline"></param>
+    public HyperlinkField(BaseColor foreColor, bool fontUnderline)
     {
-        readonly BaseColor _foreColor;
-        readonly bool _fontUnderline;
+        _foreColor = foreColor;
+        _fontUnderline = fontUnderline;
+    }
 
-        /// <summary>
-        /// This method is called at the end of the cell's rendering.
-        /// </summary>
-        /// <param name="cell">The current cell</param>
-        /// <param name="position">The coordinates of the cell</param>
-        /// <param name="canvases">An array of PdfContentByte to add text or graphics</param>
-        /// <param name="attributes">Current cell's custom attributes</param>
-        public void CellRendered(PdfPCell cell, Rectangle position, PdfContentByte[] canvases, CellAttributes attributes)
+    /// <summary>
+    ///     If you don't set TextPropertyName, current cell's text will be used as hyperlink's text.
+    /// </summary>
+    public string? TextPropertyName { get; set; }
+
+    /// <summary>
+    ///     If you don't set NavigationUrlPropertyName, current cell's text will be used as hyperlink's target url.
+    /// </summary>
+    public string? NavigationUrlPropertyName { get; set; }
+
+    /// <summary>
+    ///     This method is called at the end of the cell's rendering.
+    /// </summary>
+    /// <param name="cell">The current cell</param>
+    /// <param name="position">The coordinates of the cell</param>
+    /// <param name="canvases">An array of PdfContentByte to add text or graphics</param>
+    /// <param name="attributes">Current cell's custom attributes</param>
+    public void CellRendered(PdfPCell cell, Rectangle position, PdfContentByte[] canvases,
+        CellAttributes attributes)
+    {
+    }
+
+    /// <summary>
+    ///     Table's Cells Definitions. If you don't set this value, it will be filled by using current template's settings
+    ///     internally.
+    /// </summary>
+    public CellBasicProperties? BasicProperties { get; set; }
+
+    /// <summary>
+    ///     Defines the current cell's properties, based on the other cells values.
+    ///     Here IList contains actual row's cells values.
+    ///     It can be null.
+    /// </summary>
+    public Func<IList<CellData>?, CellBasicProperties?>? ConditionalFormatFormula { get; set; }
+
+    /// <summary>
+    ///     Custom cell's content template as a PdfPCell
+    /// </summary>
+    /// <returns>Content as a PdfPCell</returns>
+    public PdfPCell RenderingCell(CellAttributes attributes)
+    {
+        if (attributes is null)
         {
+            throw new ArgumentNullException(nameof(attributes));
         }
 
-        /// <summary>
-        /// ctor.
-        /// </summary>
-        /// <param name="foreColor"></param>
-        /// <param name="fontUnderline"></param>
-        public HyperlinkField(BaseColor foreColor, bool fontUnderline)
+        var font = setFontStyles(attributes);
+        var anchor = getAnchor(font, attributes);
+
+        return new PdfPCell(anchor);
+    }
+
+    private Anchor getAnchor(FontSelector fontSelector, CellAttributes attributes)
+    {
+        var text = getText(attributes);
+        var url = getUrl(attributes);
+
+        return new Anchor(fontSelector.Process(text.ToSafeString()))
         {
-            _foreColor = foreColor;
-            _fontUnderline = fontUnderline;
+            Reference = url
+        };
+    }
+
+    private string? getUrl(CellAttributes attributes)
+    {
+        var url = attributes.RowData?.Value.ToSafeString();
+
+        if (NavigationUrlPropertyName is not null && !string.IsNullOrEmpty(NavigationUrlPropertyName))
+        {
+            url = attributes.RowData?.TableRowData.GetSafeStringValueOf(NavigationUrlPropertyName);
         }
 
-        /// <summary>
-        /// Table's Cells Definitions. If you don't set this value, it will be filled by using current template's settings internally.
-        /// </summary>
-        public CellBasicProperties BasicProperties { set; get; }
+        return url;
+    }
 
-        /// <summary>
-        /// Defines the current cell's properties, based on the other cells values. 
-        /// Here IList contains actual row's cells values.
-        /// It can be null.
-        /// </summary>
-        public Func<IList<CellData>, CellBasicProperties> ConditionalFormatFormula { set; get; }
+    private string? getText(CellAttributes attributes)
+    {
+        var text = FuncHelper.ApplyFormula(attributes.BasicProperties?.DisplayFormatFormula, attributes.RowData?.Value);
 
-        /// <summary>
-        /// Custom cell's content template as a PdfPCell
-        /// </summary>
-        /// <returns>Content as a PdfPCell</returns>
-        public PdfPCell RenderingCell(CellAttributes attributes)
+        if (TextPropertyName is not null && !string.IsNullOrEmpty(TextPropertyName))
         {
-            var font = setFontStyles(attributes);
-            var anchor = getAnchor(font, attributes);
-            return new PdfPCell(anchor);
+            text = attributes.RowData?.TableRowData?.GetSafeStringValueOf(TextPropertyName);
         }
 
+        attributes.RowData?.FormattedValue = text;
 
-        /// <summary>
-        /// If you don't set TextPropertyName, current cell's text will be used as hyperlink's text.
-        /// </summary>
-        public string TextPropertyName { set; get; }
+        return text;
+    }
 
+    private FontSelector setFontStyles(CellAttributes attributes)
+    {
+        var pdfFontFonts = attributes.BasicProperties?.PdfFont?.Fonts ??
+                           throw new InvalidOperationException(message: "PdfFont.Fonts is not set.");
 
-        /// <summary>
-        /// If you don't set NavigationUrlPropertyName, current cell's text will be used as hyperlink's target url.
-        /// </summary>
-        public string NavigationUrlPropertyName { set; get; }
-
-        private Anchor getAnchor(FontSelector fontSelector, CellAttributes attributes)
+        foreach (var font in pdfFontFonts)
         {
-            var text = getText(attributes);
-            var url = getUrl(attributes);
-            var anchor = new Anchor(fontSelector.Process(text.ToSafeString())) { Reference = url };
-            return anchor;
-        }
+            font.Color = _foreColor;
 
-        private string getUrl(CellAttributes attributes)
-        {
-            var url = attributes.RowData.Value.ToSafeString();
-            if (!string.IsNullOrEmpty(NavigationUrlPropertyName))
+            if (_fontUnderline)
             {
-                url = attributes.RowData.TableRowData.GetSafeStringValueOf(NavigationUrlPropertyName);
+                font.SetStyle(Font.UNDERLINE);
             }
-            return url;
         }
 
-        private string getText(CellAttributes attributes)
-        {
-            var text = FuncHelper.ApplyFormula(attributes.BasicProperties.DisplayFormatFormula, attributes.RowData.Value);
-            if (!string.IsNullOrEmpty(TextPropertyName))
-            {
-                text = attributes.RowData.TableRowData.GetSafeStringValueOf(TextPropertyName);
-            }
-            attributes.RowData.FormattedValue = text;
-            return text;
-        }
-
-        private FontSelector setFontStyles(CellAttributes attributes)
-        {
-            foreach (var font in attributes.BasicProperties.PdfFont.Fonts)
-            {
-                font.Color = _foreColor;
-                if (_fontUnderline) font.SetStyle(Font.UNDERLINE);
-            }
-            return attributes.BasicProperties.PdfFont.FontSelector;
-        }
+        return attributes.BasicProperties.PdfFont.FontSelector;
     }
 }

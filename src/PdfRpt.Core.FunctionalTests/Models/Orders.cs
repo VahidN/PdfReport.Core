@@ -1,13 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
 
-namespace PdfRpt.Core.FunctionalTests.Models
+public class Orders
 {
-    public class Orders
-    {
-        public int Id { set; get; }
-        public DateTime Date { set; get; }
-        public Person Customer { set; get; }
-        public IList<Order> OrdersList { set; get; }
-    }
+    public int Id { get; set; }
+
+    public DateTime Date { get; set; }
+
+    public required Person Customer { get; set; }
+
+    public IList<Order> OrdersList { get; set; } = [];
 }

@@ -1,37 +1,37 @@
-﻿using System.Collections.Generic;
-using System.Linq;
+﻿namespace PdfRpt.Core.Calendar;
 
-namespace PdfRpt.Calendar
+/// <summary>
+///     Maps list of the DayInfo's to the list of CalendarData's.
+/// </summary>
+public static class DaysInfoToCalendarData
 {
     /// <summary>
-    /// Maps list of the DayInfo's to the list of CalendarData's.
+    ///     Maps list of the DayInfo's to the list of CalendarData's.
     /// </summary>
-    public static class DaysInfoToCalendarData
+    /// <param name="dataRows">List of the DayInfo's</param>
+    /// <returns>List of CalendarData's</returns>
+    public static IList<CalendarData> MapToCalendarDataList(this IList<DayInfo>? dataRows)
     {
-        /// <summary>
-        /// Maps list of the DayInfo's to the list of CalendarData's.
-        /// </summary>
-        /// <param name="dataRows">List of the DayInfo's</param>
-        /// <returns>List of CalendarData's</returns>
-        public static IList<CalendarData> MapToCalendarDataList(this IList<DayInfo> dataRows)
+        if (dataRows is null || dataRows.Count == 0)
         {
-            if (dataRows == null || !dataRows.Any())
-                return null;
+            return [];
+        }
 
-            var rows = dataRows.OrderBy(x => x.Year).ThenBy(x => x.Month);
-            return rows.GroupBy(x =>
-                new
+        var rows = dataRows.OrderBy(x => x.Year).ThenBy(x => x.Month);
+
+        return
+        [
+            .. rows.GroupBy(x => new
                 {
-                    Year = x.Year,
-                    Month = x.Month
+                    x.Year,
+                    x.Month
                 })
                 .Select(x => new CalendarData
                 {
                     Month = x.Key.Month,
                     Year = x.Key.Year,
-                    MonthDaysInfo = x.ToList()
+                    MonthDaysInfo = [.. x]
                 })
-                .ToList();
-        }
+        ];
     }
 }

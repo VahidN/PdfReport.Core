@@ -1,12 +1,13 @@
-﻿using PdfRpt.Calendar;
+﻿using PdfRpt.Core.Calendar;
 
-namespace PdfRpt.Core.FunctionalTests.Models
+namespace PdfRpt.Core.FunctionalTests.Models;
+
+public class UserMonthCalendar
 {
-    public class UserMonthCalendar
-    {
-        public int Id { set; get; }
-        public string Name { set; get; }
-        // Calendar's cell data type should be CalendarData
-        public CalendarData MonthCalendarData { set; get; }
-    }
+    public int Id { get; set; }
+
+    public required string Name { get; set; }
+
+    // Calendar's cell data type should be CalendarData
+    public required CalendarData MonthCalendarData { get; set; }
 }

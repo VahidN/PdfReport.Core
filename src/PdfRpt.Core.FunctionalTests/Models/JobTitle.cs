@@ -1,22 +1,19 @@
-﻿using System.ComponentModel;
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
 
-namespace PdfRpt.Core.FunctionalTests.Models
+public enum JobTitle
 {
-    public enum JobTitle
-    {
-        [Description("Grunt")]
-        Grunt,
+    [System.ComponentModel.Description(description: "Grunt")]
+    Grunt,
 
-        [Description("Programmer")]
-        Programmer,
+    [System.ComponentModel.Description(description: "Programmer")]
+    Programmer,
 
-        [Description("Analyst Programmer")]
-        AnalystProgrammer,
+    [System.ComponentModel.Description(description: "Analyst Programmer")]
+    AnalystProgrammer,
 
-        [Description("Project Manager")]
-        ProjectManager,
+    [System.ComponentModel.Description(description: "Project Manager")]
+    ProjectManager,
 
-        [Description("Chief Information Officer")]
-        ChiefInformationOfficer,
-    }
+    [System.ComponentModel.Description(description: "Chief Information Officer")]
+    ChiefInformationOfficer
 }

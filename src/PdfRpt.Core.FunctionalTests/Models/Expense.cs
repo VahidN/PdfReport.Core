@@ -1,11 +1,10 @@
-﻿using System;
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
 
-namespace PdfRpt.Core.FunctionalTests.Models
+public class Expense
 {
-    public class Expense
-    {
-        public DateTime Date { set; get; }
-        public string Department { set; get; }
-        public decimal Expenses { set; get; }
-    }
+    public DateTime Date { get; set; }
+
+    public required string Department { get; set; }
+
+    public decimal Expenses { get; set; }
 }

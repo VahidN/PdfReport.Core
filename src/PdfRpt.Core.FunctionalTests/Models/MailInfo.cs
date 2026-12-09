@@ -1,11 +1,12 @@
-﻿
-namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public class MailInfo
 {
-    public class MailInfo
-    {
-        public string From { set; get; }
-        public string To { set; get; }
-        public string Subject { set; get; }
-        public string Body { set; get; }
-    }
+    public required string From { get; set; }
+
+    public required string To { get; set; }
+
+    public required string Subject { get; set; }
+
+    public required string Body { get; set; }
 }

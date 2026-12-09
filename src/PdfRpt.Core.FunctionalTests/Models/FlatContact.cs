@@ -1,13 +1,16 @@
-﻿
-namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public class FlatContact
 {
-    public class FlatContact
-    {
-        public int Id;
-        public string FirstName { get; set; }
-        public string LastName { get; set; }
-        public PhoneType PhoneType { get; set; }
-        public string AreaCode { get; set; }
-        public string PhoneNumber { get; set; }
-    }
+    public int Id { get; set; }
+
+    public required string FirstName { get; set; }
+
+    public required string LastName { get; set; }
+
+    public PhoneType PhoneType { get; set; }
+
+    public required string AreaCode { get; set; }
+
+    public required string PhoneNumber { get; set; }
 }

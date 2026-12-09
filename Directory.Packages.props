@@ -1,0 +1,19 @@
+<Project>
+  <ItemGroup>
+    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.346" />
+    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364"/>
+    <PackageVersion Include="IDisposableAnalyzers" Version="4.0.8" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
+	
+    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" PrivateAssets="All" />
+	
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />    
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />	
+	
+    <PackageVersion Include="iTextSharp.LGPLv2.Core" Version="3.8.8" />
+	
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="MSTest.TestAdapter" Version="4.5.3" />
+    <PackageVersion Include="MSTest.TestFramework" Version="4.5.3" />	
+  </ItemGroup>
+</Project>

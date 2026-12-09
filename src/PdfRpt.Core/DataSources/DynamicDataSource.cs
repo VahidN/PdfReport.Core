@@ -1,68 +1,73 @@
-﻿using System.Collections.Generic;
-using System.Dynamic;
-using System.Linq;
+﻿using System.Dynamic;
 using PdfRpt.Core.Contracts;
 
-namespace PdfRpt.DataSources
+namespace PdfRpt.Core.DataSources;
+
+/// <summary>
+///     A collection of dynamic ExpandoObjects
+/// </summary>
+public class DynamicDataSource : IDataSource
 {
+    private readonly List<string> _fields = new();
+    private readonly IEnumerable<ExpandoObject>? _listOfRows;
+
     /// <summary>
-    /// A collection of dynamic ExpandoObjects
+    ///     Converts a collection of dynamic ExpandoObjects to an IEnumerable of Pdf Cells Data.
     /// </summary>
-    public class DynamicDataSource : IDataSource
+    /// <param name="listOfRows">list of items</param>
+    public DynamicDataSource(IEnumerable<ExpandoObject>? listOfRows)
     {
-        private readonly IList<string> _fields = new List<string>();
-        private readonly IEnumerable<ExpandoObject> _listOfRows;
+        _listOfRows = listOfRows;
+        getColumns();
+    }
 
-        /// <summary>
-        /// Converts a collection of dynamic ExpandoObjects to an IEnumerable of Pdf Cells Data.
-        /// </summary>
-        /// <param name="listOfRows">list of items</param>
-        public DynamicDataSource(IEnumerable<ExpandoObject> listOfRows)
+    /// <summary>
+    ///     The data to render.
+    /// </summary>
+    /// <returns></returns>
+    public IEnumerable<IList<CellData>> Rows()
+    {
+        if (_listOfRows is null)
         {
-            _listOfRows = listOfRows;
-            getColumns();
+            yield break;
         }
 
-        /// <summary>
-        /// The data to render.
-        /// </summary>
-        /// <returns></returns>
-        public IEnumerable<IList<CellData>> Rows()
+        foreach (IDictionary<string, object?> row in _listOfRows)
         {
-            if (_listOfRows == null) yield break;
+            var list = new List<CellData>();
+            var index = 0;
 
-            foreach (IDictionary<string, object> row in _listOfRows)
+            foreach (var field in _fields)
             {
-                var list = new List<CellData>();
-                var index = 0;
-                foreach (var field in _fields)
+                var value = row[field];
+
+                var pdfCellData = new CellData
                 {
-                    var value = row[field];
-                    var pdfCellData = new CellData
-                    {
-                        PropertyName = field,
-                        PropertyValue = value,
-                        PropertyIndex = index++,
-                        PropertyType = value?.GetType()
-                    };
-                    list.Add(pdfCellData);
-                }
-                yield return list;
+                    PropertyName = field,
+                    PropertyValue = value,
+                    PropertyIndex = index++,
+                    PropertyType = value?.GetType()
+                };
+
+                list.Add(pdfCellData);
             }
+
+            yield return list;
+        }
+    }
+
+    private void getColumns()
+    {
+        var firstItem = _listOfRows?.FirstOrDefault();
+
+        if (firstItem is null)
+        {
+            return;
         }
 
-        private void getColumns()
+        foreach (var item in firstItem)
         {
-            var firstItem = _listOfRows.FirstOrDefault();
-            if (firstItem == null)
-            {
-                return;
-            }
-
-            foreach (var item in firstItem)
-            {
-                _fields.Add(item.Key);
-            }
+            _fields.Add(item.Key);
         }
     }
 }

@@ -7,18 +7,16 @@
     <GenerateAssemblyConfigurationAttribute>false</GenerateAssemblyConfigurationAttribute>
     <GenerateAssemblyCompanyAttribute>false</GenerateAssemblyCompanyAttribute>
     <GenerateAssemblyProductAttribute>false</GenerateAssemblyProductAttribute>
-  </PropertyGroup>
+  </PropertyGroup>	
   <ItemGroup>
     <ProjectReference Include="..\PdfRpt.Core\PdfRpt.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-    <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
-    <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
-    <PackageReference Include="OxyPlot.Core" Version="2.0.0" />
-    <PackageReference Include="EPPlus" Version="[4.5.3.3, 5)" />
-    <PackageReference Include="System.Drawing.Common" Version="11.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk"  />
+    <PackageReference Include="MSTest.TestAdapter"  />
+    <PackageReference Include="MSTest.TestFramework"  />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />    
   </ItemGroup>
   <ItemGroup>
     <Service Include="{82a7f48d-3b50-4b1e-b82e-3ada8210c358}" />

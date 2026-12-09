@@ -1,21 +1,22 @@
-﻿using System;
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
 
-namespace PdfRpt.Core.FunctionalTests.Models
+public class Shipping
 {
-    public class Shipping
-    {
-        public string Type { set; get; }
-        public int Number { set; get; }
+    public required string Type { get; set; }
 
-        public int OrderNumber { set; get; }
-        public string Name { set; get; }
+    public int Number { get; set; }
 
-        public int Quantity { set; get; }
-        public float Weight { set; get; }
+    public int OrderNumber { get; set; }
 
-        public string Destination { set; get; }
-        public DateTime ClearanceDate { set; get; }
+    public required string Name { get; set; }
 
-        public string Description { set; get; }
-    }
+    public int Quantity { get; set; }
+
+    public float Weight { get; set; }
+
+    public required string Destination { get; set; }
+
+    public DateTime ClearanceDate { get; set; }
+
+    public required string Description { get; set; }
 }

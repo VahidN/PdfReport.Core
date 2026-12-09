@@ -1,11 +1,10 @@
-using System;
+namespace PdfRpt.Core.FunctionalTests.Models;
 
-namespace PdfRpt.Core.FunctionalTests.Models
+public class TestNullableEntity
 {
-    public class TestNullableEntity
-    {
-        public int Id { set; get; }
-        public bool? NullableBoolean { set; get; }
-        public DateTime? NullableDateTime { set; get; }
-    }
+    public int Id { get; set; }
+
+    public bool? NullableBoolean { get; set; }
+
+    public DateTime? NullableDateTime { get; set; }
 }

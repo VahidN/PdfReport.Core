@@ -1,12 +1,14 @@
-﻿
-namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public class AcroFormModel
 {
-    public class AcroFormModel
-    {
-        public int Id { set; get; }
-        public string Name { set; get; }
-        public string LastName { set; get; }
-        public int Age { set; get; }
-        public string Gender { set; get; }
-    }
+    public int Id { get; set; }
+
+    public required string Name { get; set; }
+
+    public required string LastName { get; set; }
+
+    public int Age { get; set; }
+
+    public required string Gender { get; set; }
 }

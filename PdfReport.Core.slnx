@@ -1,0 +1,10 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/PdfRpt.Core.FunctionalTests/PdfRpt.Core.FunctionalTests.csproj" />
+    <Project Path="src/PdfRpt.Core/PdfRpt.Core.csproj" />
+    <Project Path="src/PdfRpt.Core.SampleWebApp/PdfRpt.Core.SampleWebApp.csproj" />
+  </Folder>  
+</Solution>

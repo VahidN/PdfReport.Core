@@ -1,13 +1,10 @@
-﻿using System.ComponentModel;
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
 
-namespace PdfRpt.Core.FunctionalTests.Models
+public enum CustomerType
 {
-    public enum CustomerType
-    {
-        [Description("Ordinary User")]
-        Ordinary,
+    [System.ComponentModel.Description(description: "Ordinary User")]
+    Ordinary,
 
-        [Description("Special User")]
-        Special
-    }
+    [System.ComponentModel.Description(description: "Special User")]
+    Special
 }

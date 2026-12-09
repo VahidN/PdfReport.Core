@@ -1,11 +1,9 @@
-﻿
-namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public enum PhoneType
 {
-    public enum PhoneType
-    {
-        Home,
-        Office,
-        Cell,
-        Fax
-    }
+    Home,
+    Office,
+    Cell,
+    Fax
 }

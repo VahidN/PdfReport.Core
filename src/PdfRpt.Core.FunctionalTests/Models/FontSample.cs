@@ -1,10 +1,10 @@
-﻿
-namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public class FontSample
 {
-    public class FontSample
-    {
-        public string FontName { set; get; }
-        public string PersianTextSample { set; get; }
-        public string EnglishTextSample { set; get; }
-    }
+    public required string FontName { get; set; }
+
+    public required string PersianTextSample { get; set; }
+
+    public required string EnglishTextSample { get; set; }
 }

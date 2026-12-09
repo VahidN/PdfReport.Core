@@ -1,51 +1,33 @@
-﻿using System;
-using PdfRpt.Core.Contracts;
-using PdfRpt.HeaderTemplates;
+﻿using PdfRpt.Core.Contracts;
+using PdfRpt.Core.HeaderTemplates;
 
-namespace PdfRpt.FluentInterface
+namespace PdfRpt.Core.FluentInterface;
+
+/// <summary>
+///     Defines dynamic headers for pages and individual groups by using iTextSharp's limited HTML to PDF capabilities
+///     (HTMLWorker class).
+/// </summary>
+public class HtmlHeaderProviderBuilder
 {
+    internal HtmlHeaderProvider HtmlHeaderProvider { get; } = new();
+
     /// <summary>
-    /// Defines dynamic headers for pages and individual groups by using iTextSharp's limited HTML to PDF capabilities (HTMLWorker class).
+    ///     Properties of pages headerds.
     /// </summary>
-    public class HtmlHeaderProviderBuilder
-    {
-        private readonly HtmlHeaderProvider _builder = new HtmlHeaderProvider();
+    public void PageHeaderProperties(HeaderBasicProperties data) => HtmlHeaderProvider.PageHeaderProperties = data;
 
-        internal HtmlHeaderProvider HtmlHeaderProvider
-        {
-            get { return _builder; }
-        }
+    /// <summary>
+    ///     Properties of groups headerds.
+    /// </summary>
+    public void GroupHeaderProperties(HeaderBasicProperties data) => HtmlHeaderProvider.GroupHeaderProperties = data;
 
-        /// <summary>
-        /// Properties of pages headerds.
-        /// </summary>
-        public void PageHeaderProperties(HeaderBasicProperties data)
-        {
-            _builder.PageHeaderProperties = data;
-        }
+    /// <summary>
+    ///     Returns dynamic HTML content of the group header.
+    /// </summary>
+    public void AddGroupHeader(Func<HeaderData, string> header) => HtmlHeaderProvider.AddGroupHeader = header;
 
-        /// <summary>
-        /// Properties of groups headerds.
-        /// </summary>
-        public void GroupHeaderProperties(HeaderBasicProperties data)
-        {
-            _builder.GroupHeaderProperties = data;
-        }
-
-        /// <summary>
-        /// Returns dynamic HTML content of the group header.
-        /// </summary>
-        public void AddGroupHeader(Func<HeaderData, string> header)
-        {
-            _builder.AddGroupHeader = header;
-        }
-
-        /// <summary>
-        /// Returns dynamic HTML content of the page header.
-        /// </summary>
-        public void AddPageHeader(Func<HeaderData, string> header)
-        {
-            _builder.AddPageHeader = header;
-        }
-    }
+    /// <summary>
+    ///     Returns dynamic HTML content of the page header.
+    /// </summary>
+    public void AddPageHeader(Func<HeaderData, string> header) => HtmlHeaderProvider.AddPageHeader = header;
 }

@@ -1,9 +1,7 @@
-﻿
-namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public enum TransactionType
 {
-    public enum TransactionType
-    {
-        Income,
-        Payment
-    }
+    Income,
+    Payment
 }

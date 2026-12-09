@@ -1,12 +1,14 @@
-﻿
-namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public class StudentGrade
 {
-    public class StudentGrade
-    {
-        public int StudentId { set; get; }
-        public string StudentName { set; get; }
-        public float Grade { set; get; }
-        public string ClassName { set; get; }
-        public string Notes { set; get; }
-    }
+    public int StudentId { get; set; }
+
+    public required string StudentName { get; set; }
+
+    public float Grade { get; set; }
+
+    public required string ClassName { get; set; }
+
+    public required string Notes { get; set; }
 }

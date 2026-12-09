@@ -1,10 +1,12 @@
-﻿namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public class TopLevel
 {
-    public class TopLevel
-    {
-        public int Id { set; get; }
-        public string Name { set; get; }
-        public string LastName { set; get; }
-        public NestedType NestedType { set; get; }
-    }
+    public int Id { get; set; }
+
+    public required string Name { get; set; }
+
+    public required string LastName { get; set; }
+
+    public required NestedType NestedType { get; set; }
 }

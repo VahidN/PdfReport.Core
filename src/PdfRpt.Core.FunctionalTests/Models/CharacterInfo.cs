@@ -1,9 +1,8 @@
-﻿
-namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public class CharacterInfo
 {
-    public class CharacterInfo
-    {
-        public char Character { set; get; }
-        public string CharacterCode { set; get; }
-    }
+    public char Character { get; set; }
+
+    public required string CharacterCode { get; set; }
 }

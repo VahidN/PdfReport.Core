@@ -1,14 +1,18 @@
-﻿
-namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public class Question
 {
-    public class Question
-    {
-        public int Id { set; get; }
-        public string QuestionText { set; get; }
-        public string Answer1 { set; get; }
-        public string Answer2 { set; get; }
-        public string Answer3 { set; get; }
-        public string Answer4 { set; get; }
-        public string PicturePath { set; get; }
-    }
+    public int Id { get; set; }
+
+    public required string QuestionText { get; set; }
+
+    public required string Answer1 { get; set; }
+
+    public required string Answer2 { get; set; }
+
+    public required string Answer3 { get; set; }
+
+    public required string Answer4 { get; set; }
+
+    public required string PicturePath { get; set; }
 }

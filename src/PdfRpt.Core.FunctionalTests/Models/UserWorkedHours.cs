@@ -1,13 +1,16 @@
-﻿
-namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public class UserWorkedHours
 {
-    public class UserWorkedHours
-    {
-        public int Id { set; get; }
-        public string Name { set; get; }
-        public int DayNumber { set; get; }
-        public int Month { set; get; }
-        public int Year { set; get; }
-        public string Description { set; get; }
-    }
+    public int Id { get; set; }
+
+    public required string Name { get; set; }
+
+    public int DayNumber { get; set; }
+
+    public int Month { get; set; }
+
+    public int Year { get; set; }
+
+    public required string Description { get; set; }
 }

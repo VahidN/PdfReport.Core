@@ -1,452 +1,335 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using OfficeOpenXml;
-using OfficeOpenXml.Style;
-using OfficeOpenXml.Table;
-using PdfRpt.Aggregates.Numbers;
-using PdfRpt.ColumnsItemsTemplates;
+﻿using PdfRpt.Core.Aggregates.Numbers;
+using PdfRpt.Core.ColumnsItemsTemplates;
 using PdfRpt.Core.Contracts;
 using PdfRpt.Core.Helper;
+#if NET40
+using PdfRpt.Core.Core.Helper;
+#endif
 
-namespace PdfRpt.Export
+namespace PdfRpt.Core.Export;
+
+/// <summary>
+///     Microsoft Excel Worksheet DataExporter (Streaming, Zero-Dependency Native OpenXML)
+/// </summary>
+public sealed class ExportToExcel : IDataExporter, IDisposable
 {
-    /// <summary>
-    /// Microsoft Excel Worksheet DataExporter
-    /// </summary>
-    public class ExportToExcel : IDataExporter
+    private readonly Dictionary<Type, string> _rowFunctions = new()
     {
-        #region Fields
-
-        readonly IDictionary<int, string> _uniqueHeaders = new Dictionary<int, string>();
-        int _outlineLevel = -1;
-        int _col = 1;
-        IList<ColumnAttributes> _columns;
-        DocumentPreferences _documentPreferences;
-        readonly IDictionary<HorizontalAlignment, ExcelHorizontalAlignment> _horizontalAlignment =
-             new Dictionary<HorizontalAlignment, ExcelHorizontalAlignment>
-             {
-                 { HorizontalAlignment.Center, ExcelHorizontalAlignment.Center},
-                 { HorizontalAlignment.Justified, ExcelHorizontalAlignment.Justify},
-                 { HorizontalAlignment.JustifiedAll, ExcelHorizontalAlignment.Justify},
-                 { HorizontalAlignment.Left, ExcelHorizontalAlignment.Left},
-                 { HorizontalAlignment.None, ExcelHorizontalAlignment.Center},
-                 { HorizontalAlignment.Right, ExcelHorizontalAlignment.Right},
-                 { HorizontalAlignment.Undefined, ExcelHorizontalAlignment.Center}
-             };
-        readonly MemoryStream _memoryStream;
-        readonly ExcelPackage _package;
-        int _row = 1;
-        readonly IDictionary<Type, RowFunctions> _rowFunctions = new Dictionary<Type, RowFunctions>
         {
-            { typeof(Average) , RowFunctions.Average },
-            { typeof(Maximum) , RowFunctions.Max },
-            { typeof(Minimum) , RowFunctions.Min },
-            { typeof(StdDev) , RowFunctions.StdDev },
-            { typeof(Sum) , RowFunctions.Sum },
-            { typeof(Variance) , RowFunctions.Var }
+            typeof(Average), "average"
+        },
+        {
+            typeof(Maximum), "max"
+        },
+        {
+            typeof(Minimum), "min"
+        },
+        {
+            typeof(StdDev), "stdDev"
+        },
+        {
+            typeof(Sum), "sum"
+        },
+        {
+            typeof(Variance), "var"
+        }
+    };
+
+    private readonly Dictionary<int, string> _uniqueHeaders = new();
+    private int _col = 1;
+    private IList<ColumnAttributes> _columns = [];
+
+    private bool _disposed;
+    private int _outlineLevel = -1;
+    private int _row = 1;
+    private StreamingXlsxWriter? _writer;
+
+    public required string DateTimeFormat { get; set; }
+
+    public string? Footer { get; set; }
+
+    public string? Header { get; set; }
+
+    public required string Numberformat { get; set; }
+
+    public bool PageLayoutView { get; set; }
+
+    public bool ShowGridLines { get; set; }
+
+    public TableStyles TableStyle { get; set; } = TableStyles.Medium2;
+
+    public required string TimeSpanFormat { get; set; }
+
+    public required string WorksheetName { get; set; }
+
+    public string? Description { get; set; }
+
+    public string? FileName { get; set; }
+
+    public byte[] ClosingDocument()
+    {
+        if (_writer is null)
+        {
+            throw new InvalidOperationException(message: "_writer is null.");
+        }
+
+        configureTableAggregates();
+        var result = _writer.FinishAndGetBytes(_row - 1, _columns.Count);
+        Dispose();
+
+        return result;
+    }
+
+    public void DocumentOpened(IList<ColumnAttributes> pdfColumnsAttributes, DocumentPreferences documentPreferences)
+    {
+        _columns = pdfColumnsAttributes ?? throw new ArgumentNullException(nameof(pdfColumnsAttributes));
+
+        if (string.IsNullOrEmpty(WorksheetName))
+        {
+            throw new InvalidOperationException(message: "Please set the WorksheetName.");
+        }
+
+        initFormats();
+
+        _writer?.Dispose();
+
+        _writer = new StreamingXlsxWriter
+        {
+            WorksheetName = WorksheetName,
+            NumberFormat = Numberformat,
+            DateTimeFormat = DateTimeFormat,
+            TimeSpanFormat = TimeSpanFormat,
+            ShowGridLines = ShowGridLines,
+            PageLayoutView = PageLayoutView,
+            HeaderText = Header,
+            FooterText = Footer,
+            TableStyleName = TableStyle == TableStyles.None ? null : $"TableStyle{TableStyle}",
+            IsRightToLeft = documentPreferences?.PagePreferences?.RunDirection == PdfRunDirection.RightToLeft,
+            IsPortrait = documentPreferences?.PagePreferences?.Orientation == PageOrientation.Portrait,
+            Title = documentPreferences?.DocumentMetadata?.Title,
+            Author = documentPreferences?.DocumentMetadata?.Author,
+            Subject = documentPreferences?.DocumentMetadata?.Subject,
+            Keywords = documentPreferences?.DocumentMetadata?.Keywords
         };
-        ExcelWorksheet _worksheet;
 
-        #endregion Fields
+        _writer.BeginDocument();
+        printHeader();
+    }
 
-        #region Constructors (1)
-
-        /// <summary>
-        /// ctor.
-        /// </summary>        
-        public ExportToExcel()
+    public void RowAdded(IList<CellData> cellsData, bool isNewGroupStarted)
+    {
+        if (cellsData is null)
         {
-            _memoryStream = new MemoryStream();
-            _package = new ExcelPackage(_memoryStream);
+            throw new ArgumentNullException(nameof(cellsData));
         }
 
-        #endregion Constructors
-
-        #region Properties (11)
-
-        /// <summary>
-        /// DateTime Format such as yyyy-MM-dd hh:mm
-        /// </summary>
-        public string DateTimeFormat { set; get; }
-
-        /// <summary>
-        /// Sets or gets the produced file's description.
-        /// </summary>
-        public string Description { set; get; }
-
-        /// <summary>
-        /// Sets or gets the produced file's name.
-        /// </summary>
-        public string FileName { set; get; }
-
-        /// <summary>
-        /// Footer's Text
-        /// </summary>
-        public string Footer { set; get; }
-
-        /// <summary>
-        /// Header's Text
-        /// </summary>
-        public string Header { set; get; }
-
-        /// <summary>
-        /// Number format such as #,##0
-        /// </summary>
-        public string Numberformat { set; get; }
-
-        /// <summary>
-        /// Sets the view mode of the worksheet to PageLayout.
-        /// </summary>
-        public bool PageLayoutView { set; get; }
-
-        /// <summary>
-        /// Show GridLines in the worksheet.
-        /// </summary>
-        public bool ShowGridLines { set; get; }
-
-        /// <summary>
-        /// Sets or gets the produced table's style.
-        /// </summary>
-        public TableStyles TableStyle { set; get; }
-
-        /// <summary>
-        /// TimeSpan Format such as hh:mm:ss
-        /// </summary>
-        public string TimeSpanFormat { set; get; }
-
-        /// <summary>
-        /// Sets or gets the WorksheetName.
-        /// </summary>
-        public string WorksheetName { set; get; }
-
-        #endregion Properties
-
-        #region Methods (25)
-
-        // Public Methods (3) 
-
-        /// <summary>
-        /// Fires before closing the document
-        /// </summary>
-        /// <returns>returns the final produced file stream</returns>
-        public byte[] ClosingDocument()
+        if (_writer is null)
         {
-            autoFitColumns();
-            addToTable();
-            _package.Save();
-            _package.Dispose();
-            return _memoryStream.ToArray();
+            throw new InvalidOperationException(message: "_writer is null.");
         }
 
-        /// <summary>
-        /// Fires when the document is opened.
-        /// </summary>
-        /// <param name="pdfColumnsAttributes">Sets columns definitions of the current report at startup</param>
-        /// <param name="documentPreferences">Document settings.</param>
-        public void DocumentOpened(IList<ColumnAttributes> pdfColumnsAttributes, DocumentPreferences documentPreferences)
+        _col = 1;
+        var outlineLevel = getRowOutlineLevel(isNewGroupStarted);
+        _writer.BeginRow(_row, outlineLevel);
+
+        foreach (var item in cellsData)
         {
-            _columns = pdfColumnsAttributes;
-            _documentPreferences = documentPreferences;
+            var alignment = getHorizontalAlignment(_col - 1);
+            var itemType = item.PropertyValue?.GetType() ?? typeof(string);
 
-            if (string.IsNullOrEmpty(WorksheetName))
-                throw new InvalidOperationException("Please set the WorksheetName.");
-
-            _worksheet = _package.Workbook.Worksheets.Add(WorksheetName);
-            initSettings();
-            printHeader();
-        }
-
-        /// <summary>
-        /// Fires after adding a row to the main table.
-        /// </summary>
-        /// <param name="cellsData">cells data</param>
-        /// <param name="isNewGroupStarted">Indicates starting a new group</param>
-        public void RowAdded(IList<CellData> cellsData, bool isNewGroupStarted)
-        {
-            //todo: isNewGroupStarted ?
-            _col = 1;
-            foreach (var item in cellsData)
+            if (isByteArrayImageField(item))
             {
-                var itemType = typeof(string);
-                if (item.PropertyValue != null)
-                {
-                    itemType = item.PropertyValue.GetType();
-                }
+                _writer.AddImage(_row, _col, (byte[]?)item.PropertyValue);
+            }
+            else if (isImageFilePathField(item))
+            {
+                var filePath = item.PropertyValue.ToSafeString();
 
-                if (isByteArrayImageField(item))
+                if (File.Exists(filePath))
                 {
-                    addImageFromStream((byte[])item.PropertyValue);
+                    _writer.AddImage(_row, _col, File.ReadAllBytes(filePath));
                 }
-                else if (isImageFilePathField(item))
+            }
+            else if (itemType.IsNumericType())
+            {
+                var numericVal = Convert.ToDouble(item.PropertyValue, CultureInfo.InvariantCulture);
+
+                _writer.WriteNumericCell(_row, _col, numericVal,
+                    alignment);
+            }
+            else if (!string.IsNullOrEmpty(item.FormattedValue))
+            {
+                _writer.WriteStringCell(_row, _col, item.FormattedValue.ToSafeString(),
+                    alignment);
+            }
+            else if (itemType == typeof(DateTime))
+            {
+                _writer.WriteDateTimeCell(_row, _col, (DateTime?)item.PropertyValue,
+                    alignment);
+            }
+            else if (itemType == typeof(TimeSpan))
+            {
+                _writer.WriteTimeSpanCell(_row, _col, (TimeSpan?)item.PropertyValue,
+                    alignment);
+            }
+            else
+            {
+                var strVal = item.PropertyValue?.ToSafeString() ?? "";
+
+                _writer.WriteStringCell(_row, _col, strVal,
+                    alignment);
+            }
+
+            _col++;
+        }
+
+        _writer.EndRow(_row);
+        _row++;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _writer?.Dispose();
+        _writer = null;
+
+        _disposed = true;
+    }
+
+    private void initFormats()
+    {
+        if (string.IsNullOrEmpty(Numberformat))
+        {
+            Numberformat = "#,##0";
+        }
+
+        if (string.IsNullOrEmpty(DateTimeFormat))
+        {
+            DateTimeFormat = "yyyy-MM-dd hh:mm";
+        }
+
+        if (string.IsNullOrEmpty(TimeSpanFormat))
+        {
+            TimeSpanFormat = "hh:mm:ss";
+        }
+    }
+
+    private string getHorizontalAlignment(int idx)
+    {
+        var align = _columns[idx].CellsHorizontalAlignment ?? HorizontalAlignment.Center;
+
+        return align switch
+        {
+            HorizontalAlignment.Left => "left",
+            HorizontalAlignment.Right => "right",
+            HorizontalAlignment.Justified or HorizontalAlignment.JustifiedAll => "justify",
+            _ => "center"
+        };
+    }
+
+    private bool isByteArrayImageField(CellData item)
+        => item.PropertyValue is byte[] && _columns[_col - 1].ColumnItemsTemplate is ByteArrayImageField;
+
+    private bool isImageFilePathField(CellData item)
+        => item.PropertyValue is not null && _columns[_col - 1].ColumnItemsTemplate is ImageFilePathField;
+
+    private void printHeader()
+    {
+        var duplicates = _columns.GroupBy(x => x.HeaderCell!.Caption)
+            .Where(g => g.Skip(count: 1).Any())
+            .Select(g => g.Key)
+            .ToList();
+
+        var counterDictionary = new Dictionary<string, int>();
+
+        if (_writer is null)
+        {
+            throw new InvalidOperationException(message: "_writer is null.");
+        }
+
+        _writer.BeginRow(_row, outlineLevel: null);
+
+        foreach (var item in _columns)
+        {
+            var caption = item.HeaderCell?.Caption?.Replace(oldValue: "[", newValue: "(", StringComparison.Ordinal)
+                .Replace(oldValue: "]", newValue: ")", StringComparison.Ordinal)
+                .Trim() ?? "";
+
+            if (duplicates.Contains(caption))
+            {
+                if (counterDictionary.TryGetValue(caption, out var value))
                 {
-                    addImageFromFile(item);
-                }
-                else if (itemType.IsNumericType())
-                {
-                    setNumericItem(item);
-                }
-                else if (!string.IsNullOrEmpty(item.FormattedValue))
-                {
-                    _worksheet.Cells[_row, _col].Value = item.FormattedValue.ToSafeString();
-                }
-                else if (itemType == typeof(DateTime))
-                {
-                    setDateTimeItem(item);
-                }
-                else if (itemType == typeof(TimeSpan))
-                {
-                    setTimeSpanItem(item);
+                    counterDictionary[caption] = ++value;
                 }
                 else
                 {
-                    _worksheet.Cells[_row, _col].Value = item.PropertyValue;
+                    counterDictionary.Add(caption, value: 1);
                 }
 
-                formatCell(item);
-                _col++;
+                caption = string.Format(CultureInfo.InvariantCulture, format: "{0} ({1})", caption,
+                    counterDictionary[caption]);
             }
 
-            setGroups(isNewGroupStarted);
+            var align = getHorizontalAlignment(_col - 1);
 
-            _row++;
+            _writer.WriteHeaderCell(_row, _col, caption,
+                align);
+
+            _uniqueHeaders.Add(_col, caption);
+            _col++;
         }
 
-        private void setGroups(bool isNewGroupStarted)
+        _writer.EndRow(_row);
+        _row++;
+    }
+
+    private int? getRowOutlineLevel(bool isNewGroupStarted)
+    {
+        if (isNewGroupStarted)
         {
-            if (isNewGroupStarted)
+            _outlineLevel = 1;
+
+            return 0;
+        }
+
+        if (_outlineLevel != -1)
+        {
+            return _outlineLevel;
+        }
+
+        return null;
+    }
+
+    private void configureTableAggregates()
+    {
+        if (_writer is null)
+        {
+            throw new InvalidOperationException(message: "_writer is null.");
+        }
+
+        for (var i = 0; i < _columns.Count; i++)
+        {
+            var colAttr = _columns[i];
+            var colIdx = i + 1;
+            string? funcName = null;
+
+            if (colAttr.AggregateFunction is not null)
             {
-                _worksheet.Row(_row).OutlineLevel = 0;
-                _outlineLevel = 1;
-                _worksheet.OutLineSummaryBelow = false;
-            }
-            else if (_outlineLevel != -1)
-            {
-                _worksheet.Row(_row).OutlineLevel = _outlineLevel;
-                _worksheet.OutLineSummaryBelow = false;
-            }
-        }
-        // Private Methods (22) 
+                var function = colAttr.AggregateFunction;
 
-        private void addHeaderFooter()
-        {
-            if (!string.IsNullOrEmpty(Header))
-                _worksheet.HeaderFooter.OddHeader.CenteredText = Header;
-
-            if (!string.IsNullOrEmpty(Footer))
-                _worksheet.HeaderFooter.OddFooter.CenteredText = Footer;
-        }
-
-        private void addImageFromFile(CellData item)
-        {
-            var filePath = item.PropertyValue.ToSafeString();
-            if (!File.Exists(filePath)) return;
-
-            var data = File.ReadAllBytes(filePath);
-            this.addImageFromStream(data);
-        }
-
-        void addImageFromStream(byte[] data)
-        {
-            if (data == null) return;
-            using (var ms = new MemoryStream(data))
-            {
-                var image = Image.FromStream(ms);
-                _worksheet.Row(_row).Height = (image.Height + 1).Pixel2RowHeight();
-                _worksheet.Column(_col).Width = _worksheet.Pixel2ColumnWidth(image.Width + 1);
-                var picture = _worksheet.Drawings.AddPicture("pic" + _row + _col, image);
-                picture.From.Column = _col - 1;
-                picture.From.Row = _row - 1;
-                picture.From.ColumnOff = 2.Pixel2Mtu();
-                picture.From.RowOff = 2.Pixel2Mtu();
-                picture.SetSize(image.Width, image.Height);
-            }
-        }
-
-        private void addNumberformat()
-        {
-            var numStyle = _package.Workbook.Styles.CreateNamedStyle("TableNumber");
-            numStyle.Style.Numberformat.Format = Numberformat;
-        }
-
-        private void addToTable()
-        {
-            var tbl = _worksheet.Tables.Add(new ExcelAddressBase(1, 1, _row - 1, _columns.Count), "Data");
-            tbl.ShowHeader = true;
-            tbl.TableStyle = TableStyle;
-            setAggregateFunctions(tbl);
-        }
-
-        private void autoFitColumns()
-        {
-            _worksheet.Cells[1, 1, _row - 1, _columns.Count].AutoFitColumns();
-        }
-
-        private void formatCell(CellData item)
-        {
-            if (item.PropertyValue == null) return;
-            _worksheet.Cells[_row, _col].Style.HorizontalAlignment = getHorizontalAlignment(_col - 1);
-            _worksheet.Cells[_row, _col].Style.VerticalAlignment = ExcelVerticalAlignment.Center;
-        }
-
-        ExcelHorizontalAlignment getHorizontalAlignment(int idx)
-        {
-            if (_columns[idx].CellsHorizontalAlignment == null)
-                return ExcelHorizontalAlignment.Center;
-            return _horizontalAlignment[_columns[idx].CellsHorizontalAlignment.Value];
-        }
-
-        private void initFormats()
-        {
-            if (string.IsNullOrEmpty(Numberformat))
-                Numberformat = "#,##0";
-
-            if (string.IsNullOrEmpty(DateTimeFormat))
-                DateTimeFormat = "yyyy-MM-dd hh:mm";
-
-            if (string.IsNullOrEmpty(TimeSpanFormat))
-                TimeSpanFormat = "hh:mm:ss";
-        }
-
-        private void initSettings()
-        {
-            initFormats();
-            addNumberformat();
-            setRunDirection();
-            setDocumentMetadata();
-            setPageLayout();
-            addHeaderFooter();
-            setOrientation();
-        }
-
-        private bool isByteArrayImageField(CellData item)
-        {
-            return (item.PropertyValue != null) &&
-                   (item.PropertyValue.GetType() == typeof(byte[])) &&
-                   (_columns[_col - 1].ColumnItemsTemplate is ByteArrayImageField);
-        }
-
-        private bool isImageFilePathField(CellData item)
-        {
-            return (item.PropertyValue != null) &&
-                   (_columns[_col - 1].ColumnItemsTemplate is ImageFilePathField);
-        }
-
-        private void printHeader()
-        {
-            //we can not have duplicate captions here.
-            var duplicates = _columns.GroupBy(x => x.HeaderCell.Caption).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
-            var counterDictionary = new Dictionary<string, int>();
-            foreach (var item in _columns)
-            {
-                //totals don't like [ & ] !
-                var caption = item.HeaderCell.Caption;
-                caption = caption.Replace("[", "(").Replace("]", ")").Trim();
-                if (duplicates.Contains(caption))
+                if (function is AggregateProvider aggregateProvider)
                 {
-                    if (counterDictionary.ContainsKey(caption))
-                        counterDictionary[caption]++;
-                    else
-                        counterDictionary.Add(caption, 1);
-                    caption = string.Format(CultureInfo.InvariantCulture, "{0} ({1})", caption, counterDictionary[caption]);
-                }
-                _worksheet.Cells[_row, _col].Value = caption;
-                _uniqueHeaders.Add(_col, caption);
-                setHorizontalAlignment(item);
-                _col++;
-            }
-            _row++;
-        }
-
-        private void setAggregateFunctions(ExcelTable tbl)
-        {
-            var idx = 0;
-            foreach (var item in _columns)
-            {
-                idx++;
-                if (item.AggregateFunction == null) continue;
-
-                var function = item.AggregateFunction;
-                var aggregateFunction = item.AggregateFunction as AggregateProvider;
-                if (aggregateFunction != null)
-                {
-                    function = aggregateFunction.ColumnAggregateFunction;
+                    function = aggregateProvider.ColumnAggregateFunction;
                 }
 
-                var type = function.GetType();
-                RowFunctions rowFunction;
-                if (_rowFunctions.TryGetValue(type, out rowFunction))
-                {
-                    if (!tbl.ShowTotal) tbl.ShowTotal = true;
-                    tbl.Columns[_uniqueHeaders[idx]].DataCellStyleName = "TableNumber";
-                    tbl.Columns[_uniqueHeaders[idx]].TotalsRowFunction = rowFunction;
-                    _worksheet.Cells[_row, idx].Style.Numberformat.Format = Numberformat;
-                }
+                _rowFunctions.TryGetValue(function.GetType(), out funcName);
             }
+
+            _writer.RegisterTableColumn(colIdx, _uniqueHeaders[colIdx], funcName);
         }
-
-        private void setDateTimeItem(CellData item)
-        {
-            _worksheet.Cells[_row, _col].Value = item.PropertyValue;
-            _worksheet.Cells[_row, _col].Style.Numberformat.Format = DateTimeFormat;
-        }
-
-        private void setDocumentMetadata()
-        {
-            if (_documentPreferences.DocumentMetadata == null) return;
-
-            _package.Workbook.Properties.Title = _documentPreferences.DocumentMetadata.Title;
-            _package.Workbook.Properties.Author = _documentPreferences.DocumentMetadata.Author;
-            _package.Workbook.Properties.Subject = _documentPreferences.DocumentMetadata.Subject;
-            _package.Workbook.Properties.Keywords = _documentPreferences.DocumentMetadata.Keywords;
-        }
-
-        private void setHorizontalAlignment(ColumnAttributes item)
-        {
-            if (item.CellsHorizontalAlignment == null)
-                item.CellsHorizontalAlignment = HorizontalAlignment.Center;
-            _worksheet.Cells[_row, _col].Style.HorizontalAlignment = _horizontalAlignment[item.CellsHorizontalAlignment.Value];
-            _worksheet.Cells[_row, _col].Style.Font.Bold = true;
-        }
-
-        private void setNumericItem(CellData item)
-        {
-            _worksheet.Cells[_row, _col].Value = item.PropertyValue;
-            _worksheet.Cells[_row, _col].Style.Numberformat.Format = Numberformat;
-        }
-
-        private void setOrientation()
-        {
-            if (_documentPreferences.PagePreferences.Orientation == PageOrientation.Portrait)
-            {
-                _worksheet.PrinterSettings.Orientation = eOrientation.Portrait;
-            }
-        }
-
-        private void setPageLayout()
-        {
-            _worksheet.View.ShowGridLines = ShowGridLines;
-            _worksheet.View.PageLayoutView = PageLayoutView;
-        }
-
-        private void setRunDirection()
-        {
-            if (_documentPreferences.PagePreferences.RunDirection != null &&
-                _documentPreferences.PagePreferences.RunDirection.Value == PdfRunDirection.RightToLeft)
-            {
-                _worksheet.View.RightToLeft = true;
-            }
-        }
-
-        private void setTimeSpanItem(CellData item)
-        {
-            _worksheet.Cells[_row, _col].Value = item.PropertyValue;
-            _worksheet.Cells[_row, _col].Style.Numberformat.Format = TimeSpanFormat;
-        }
-
-        #endregion Methods
     }
 }

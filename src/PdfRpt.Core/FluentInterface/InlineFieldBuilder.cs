@@ -1,55 +1,37 @@
-﻿using System;
-using System.Collections.Generic;
-using PdfRpt.ColumnsItemsTemplates;
+﻿using iTextSharp.text.pdf;
+using PdfRpt.Core.ColumnsItemsTemplates;
 using PdfRpt.Core.Contracts;
 
-namespace PdfRpt.FluentInterface
+namespace PdfRpt.Core.FluentInterface;
+
+/// <summary>
+///     Defines how to display the current cell's data
+/// </summary>
+public class InlineFieldBuilder
 {
+    internal InlineField InlineField { get; } = new();
+
     /// <summary>
-    /// Defines how to display the current cell's data
+    ///     Table's Cells Definitions. If you don't set this value,
+    ///     it will be filled by using current template's settings internally.
     /// </summary>
-    public class InlineFieldBuilder
-    {
-        private readonly InlineField _builder = new InlineField();
+    public void BasicProperties(CellBasicProperties properties) => InlineField.BasicProperties = properties;
 
-        internal InlineField InlineField
-        {
-            get { return _builder; }
-        }
+    /// <summary>
+    ///     Defines the current cell's properties, based on the other cells values.
+    ///     Here IList contains actual row's cells values.
+    ///     It can be null.
+    /// </summary>
+    public void ConditionalFormatFormula(Func<IList<CellData>?, CellBasicProperties?>? formula)
+        => InlineField.ConditionalFormatFormula = formula;
 
-        /// <summary>
-        /// Table's Cells Definitions. If you don't set this value, 
-        /// it will be filled by using current template's settings internally.
-        /// </summary>
-        public void BasicProperties(CellBasicProperties properties)
-        {
-            _builder.BasicProperties = properties;
-        }
+    /// <summary>
+    ///     It will be called at the end of the cell's rendering.
+    /// </summary>
+    public void DrawOnCell(Action<InlineFieldData> cell) => InlineField.DrawOnCell = cell;
 
-        /// <summary>
-        /// Defines the current cell's properties, based on the other cells values.
-        /// Here IList contains actual row's cells values.
-        /// It can be null.
-        /// </summary>
-        public void ConditionalFormatFormula(Func<IList<CellData>, CellBasicProperties> formula)
-        {
-            _builder.ConditionalFormatFormula = formula;
-        }
-
-        /// <summary>
-        /// It will be called at the end of the cell's rendering.
-        /// </summary>
-        public void DrawOnCell(System.Action<InlineFieldData> cell)
-        {
-            _builder.DrawOnCell = cell;
-        }
-
-        /// <summary>
-        /// Custom cell's content template as a PdfPCell
-        /// </summary>
-        public void RenderCell(Func<InlineFieldData, iTextSharp.text.pdf.PdfPCell> cell)
-        {
-            _builder.RenderCell = cell;
-        }
-    }
+    /// <summary>
+    ///     Custom cell's content template as a PdfPCell
+    /// </summary>
+    public void RenderCell(Func<InlineFieldData, PdfPCell> cell) => InlineField.RenderCell = cell;
 }

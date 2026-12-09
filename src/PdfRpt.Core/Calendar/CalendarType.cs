@@ -1,19 +1,17 @@
-﻿
-namespace PdfRpt.Calendar
+﻿namespace PdfRpt.Core.Calendar;
+
+/// <summary>
+///     Type of the in use calendar.
+/// </summary>
+public enum CalendarType
 {
     /// <summary>
-    /// Type of the in use calendar.
+    ///     Persian Calendar.
     /// </summary>
-    public enum CalendarType
-    {
-        /// <summary>
-        /// Persian Calendar.
-        /// </summary>
-        PersianCalendar,
+    PersianCalendar,
 
-        /// <summary>
-        /// Gregorian Calendar.
-        /// </summary>
-        GregorianCalendar
-    }
+    /// <summary>
+    ///     Gregorian Calendar.
+    /// </summary>
+    GregorianCalendar
 }

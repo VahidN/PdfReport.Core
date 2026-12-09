@@ -1,8 +1,8 @@
-﻿namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public class NestedType
 {
-    public class NestedType
-    {
-        public string Key { set; get; }
-        public int Value { set; get; }
-    }
+    public required string Key { get; set; }
+
+    public int Value { get; set; }
 }

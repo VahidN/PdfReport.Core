@@ -1,85 +1,51 @@
-﻿using System.Collections.Generic;
-using System.Drawing;
+﻿using System.Drawing;
 using iTextSharp.text;
 using PdfRpt.Core.Contracts;
 
-namespace PdfRpt.Core.FunctionalTests.Templates
+namespace PdfRpt.Core.FunctionalTests.Templates;
+
+public class GrayTemplate : ITableTemplate
 {
-    public class GrayTemplate : ITableTemplate
+    public HorizontalAlignment HeaderHorizontalAlignment => HorizontalAlignment.Center;
+
+    public BaseColor AlternatingRowBackgroundColor => new(Color.WhiteSmoke.ToArgb());
+
+    public BaseColor CellBorderColor => new(Color.LightGray.ToArgb());
+
+    public IList<BaseColor?> HeaderBackgroundColor => new List<BaseColor?>
     {
-        public HorizontalAlignment HeaderHorizontalAlignment
-        {
-            get { return HorizontalAlignment.Center; }
-        }
+        new(ColorTranslator.FromHtml(htmlColor: "#990000").ToArgb()),
+        new(ColorTranslator.FromHtml(htmlColor: "#e80000").ToArgb())
+    };
 
-        public BaseColor AlternatingRowBackgroundColor
-        {
-            get { return new BaseColor(Color.WhiteSmoke.ToArgb()); }
-        }
+    public BaseColor? RowBackgroundColor => null;
 
-        public BaseColor CellBorderColor
-        {
-            get { return new BaseColor(Color.LightGray.ToArgb()); }
-        }
+    public IList<BaseColor?> PreviousPageSummaryRowBackgroundColor => new List<BaseColor?>
+    {
+        new(Color.LightSkyBlue.ToArgb())
+    };
 
-        public IList<BaseColor> HeaderBackgroundColor
-        {
-            get { return new List<BaseColor> { new BaseColor(ColorTranslator.FromHtml("#990000").ToArgb()), new BaseColor(ColorTranslator.FromHtml("#e80000").ToArgb()) }; }
-        }
+    public IList<BaseColor?> SummaryRowBackgroundColor => new List<BaseColor?>
+    {
+        new(Color.LightSteelBlue.ToArgb())
+    };
 
-        public BaseColor RowBackgroundColor
-        {
-            get { return null; }
-        }
+    public IList<BaseColor?> PageSummaryRowBackgroundColor => new List<BaseColor?>
+    {
+        new(Color.Yellow.ToArgb())
+    };
 
-        public IList<BaseColor> PreviousPageSummaryRowBackgroundColor
-        {
-            get { return new List<BaseColor> { new BaseColor(Color.LightSkyBlue.ToArgb()) }; }
-        }
+    public BaseColor AlternatingRowFontColor => new(ColorTranslator.FromHtml(htmlColor: "#333333").ToArgb());
 
-        public IList<BaseColor> SummaryRowBackgroundColor
-        {
-            get { return new List<BaseColor> { new BaseColor(Color.LightSteelBlue.ToArgb()) }; }
-        }
+    public BaseColor HeaderFontColor => new(Color.White.ToArgb());
 
-        public IList<BaseColor> PageSummaryRowBackgroundColor
-        {
-            get { return new List<BaseColor> { new BaseColor(Color.Yellow.ToArgb()) }; }
-        }
+    public BaseColor RowFontColor => new(ColorTranslator.FromHtml(htmlColor: "#333333").ToArgb());
 
-        public BaseColor AlternatingRowFontColor
-        {
-            get { return new BaseColor(ColorTranslator.FromHtml("#333333").ToArgb()); }
-        }
+    public BaseColor PreviousPageSummaryRowFontColor => new(Color.Black.ToArgb());
 
-        public BaseColor HeaderFontColor
-        {
-            get { return new BaseColor(Color.White.ToArgb()); }
-        }
+    public BaseColor SummaryRowFontColor => new(Color.Black.ToArgb());
 
-        public BaseColor RowFontColor
-        {
-            get { return new BaseColor(ColorTranslator.FromHtml("#333333").ToArgb()); }
-        }
+    public BaseColor PageSummaryRowFontColor => new(Color.Black.ToArgb());
 
-        public BaseColor PreviousPageSummaryRowFontColor
-        {
-            get { return new BaseColor(Color.Black.ToArgb()); }
-        }
-
-        public BaseColor SummaryRowFontColor
-        {
-            get { return new BaseColor(Color.Black.ToArgb()); }
-        }
-
-        public BaseColor PageSummaryRowFontColor
-        {
-            get { return new BaseColor(Color.Black.ToArgb()); }
-        }
-
-        public bool ShowGridLines
-        {
-            get { return true; }
-        }
-    }
+    public bool ShowGridLines => true;
 }

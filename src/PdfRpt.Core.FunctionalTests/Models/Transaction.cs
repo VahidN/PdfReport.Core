@@ -1,24 +1,29 @@
-﻿using System;
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
 
-namespace PdfRpt.Core.FunctionalTests.Models
+public class Transaction
 {
-    public class Transaction
-    {
-        public int Id { set; get; }
-        public DateTime Date { set; get; }
-        public string Description { set; get; }
-        public float SalePrice { set; get; }
-        public TransactionType Type { set; get; }
-        public string SalesPerson { set; get; }
-        public string Product { set; get; }
+    public Transaction() { }
 
-        public Transaction() { }
-        public Transaction(DateTime date, string salesPerson, string product, float salePrice)
-        {
-            Date = date;
-            SalesPerson = salesPerson;
-            Product = product;
-            SalePrice = salePrice;
-        }
+    public Transaction(DateTime date, string salesPerson, string product,
+        float salePrice)
+    {
+        Date = date;
+        SalesPerson = salesPerson;
+        Product = product;
+        SalePrice = salePrice;
     }
+
+    public int Id { get; set; }
+
+    public DateTime Date { get; set; }
+
+    public string? Description { get; set; }
+
+    public float SalePrice { get; set; }
+
+    public TransactionType Type { get; set; }
+
+    public string? SalesPerson { get; set; }
+
+    public string? Product { get; set; }
 }

@@ -1,38 +1,39 @@
-﻿using System;
-using System.Collections.Generic;
-using PdfRpt.Core.Contracts;
+﻿using PdfRpt.Core.Contracts;
 
-namespace PdfRpt.FluentInterface
+namespace PdfRpt.Core.FluentInterface;
+
+/// <summary>
+///     Inject Custom Rows Builder Class.
+/// </summary>
+public class InjectCustomRowsBuilder
 {
     /// <summary>
-    /// Inject Custom Rows Builder Class.
+    ///     List of the new rows.
     /// </summary>
-    public class InjectCustomRowsBuilder
+    internal IList<IList<CellData>> Rows { get; } = new List<IList<CellData>>();
+
+    /// <summary>
+    ///     Available data
+    /// </summary>
+    public EventsArguments? EventsArgs { get; set; }
+
+    /// <summary>
+    ///     Custom Rows Builder
+    /// </summary>
+    /// <param name="customRowsBuilder"></param>
+    public void AddRow(Action<CustomRowsBuilder> customRowsBuilder)
     {
-        readonly IList<IList<CellData>> _rows = new List<IList<CellData>>();
-
-        /// <summary>
-        /// List of the new rows.
-        /// </summary>
-        internal IList<IList<CellData>> Rows
+        if (customRowsBuilder is null)
         {
-            get { return _rows; }
+            throw new ArgumentNullException(nameof(customRowsBuilder));
         }
 
-        /// <summary>
-        /// Available data
-        /// </summary>
-        public EventsArguments EventsArgs { set; get; }
-
-        /// <summary>
-        /// Custom Rows Builder
-        /// </summary>
-        /// <param name="customRowsBuilder"></param>
-        public void AddRow(Action<CustomRowsBuilder> customRowsBuilder)
+        var builder = new CustomRowsBuilder
         {
-            var builder = new CustomRowsBuilder { EventsArgs = this.EventsArgs };
-            customRowsBuilder(builder);
-            _rows.Add(builder.RowCells);
-        }
+            EventsArgs = EventsArgs
+        };
+
+        customRowsBuilder(builder);
+        Rows.Add(builder.RowCells);
     }
 }

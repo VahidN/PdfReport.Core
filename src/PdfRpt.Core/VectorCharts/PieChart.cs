@@ -1,326 +1,331 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using iTextSharp.text;
+﻿using iTextSharp.text;
 using iTextSharp.text.pdf;
 using PdfRpt.Core.Contracts;
 using PdfRpt.Core.Helper;
 
-namespace PdfRpt.VectorCharts
+namespace PdfRpt.Core.VectorCharts;
+
+/// <summary>
+///     Draws a PieChart.
+/// </summary>
+public class PieChart : IVectorChart
 {
+    private float _circleCenterX0;
+    private float _circleCenterY0;
+    private float _circleRadius;
+    private float _endAngle;
+    private float _initialChartHeight;
+    private float _initialChartWidth;
+    private float _labelRowsGap;
+    private float _labelY;
+    private float _startAngle;
+    private PdfTemplate? _template;
+
     /// <summary>
-    /// Draws a PieChart.
+    ///     PieChart's area background color. Its default value is BaseColor.GRAY.
     /// </summary>
-    public class PieChart : IVectorChart
+    public BaseColor BackgroundColor { get; set; } = BaseColor.Gray;
+
+    /// <summary>
+    ///     PieChart's area border color. Its default value is BaseColor.DARK_GRAY.
+    /// </summary>
+    public BaseColor BorderColor { get; set; } = BaseColor.DarkGray;
+
+    /// <summary>
+    ///     Label's bullet height. Its default value is 7.
+    /// </summary>
+    public float BulletHeight { get; set; } = 7;
+
+    /// <summary>
+    ///     Label's bullet width. Its default value is 7.
+    /// </summary>
+    public float BulletWidth { get; set; } = 7;
+
+    /// <summary>
+    ///     Drawing canvas
+    /// </summary>
+    public required PdfContentByte ContentByte { get; set; }
+
+    /// <summary>
+    ///     RTL or LTR. Its default value is LTR.
+    /// </summary>
+    public PdfRunDirection Direction { get; set; } = PdfRunDirection.LeftToRight;
+
+    /// <summary>
+    ///     PieChart's Margin from the edges. Its default value is 10.
+    /// </summary>
+    public float Margin { get; set; } = 10;
+
+    /// <summary>
+    ///     Labels font. Use GenericFontProvider class to initialize it.
+    /// </summary>
+    public required IPdfFont PdfFont { get; set; }
+
+    /// <summary>
+    ///     PieChart's Radius. Its default value is 50f.
+    /// </summary>
+    public float Radius { get; set; } = 50f;
+
+    /// <summary>
+    ///     Segments of PieChart to draw.
+    /// </summary>
+    public required IEnumerable<PieChartSegment> Segments { get; set; }
+
+    // Public Methods
+
+    /// <summary>
+    ///     Draws a PieChart.
+    ///     This method returns a vector image which can be painted on a table's cell or part of a page.
+    /// </summary>
+    /// <returns>An instance of iTextSharp.text.pdf.Image</returns>
+    public Image Draw()
     {
-        #region Fields
+        sanityCheck();
+        calculateSegmentsAngles();
+        initValues();
+        createTemplate();
+        drawArea();
+        drawCircle();
+        drawSegments();
+        restoreStates();
 
-        float _circleCenterX0;
-        float _circleCenterY0;
-        float _circleRadius;
-        float _endAngle;
-        float _initialChartHeight;
-        float _initialChartWidth;
-        float _labelRowsGap;
-        float _labelY;
-        float _startAngle;
-        PdfTemplate _template;
+        return Image.GetInstance(_template);
+    }
 
-        #endregion Fields
+    // Private Methods
 
-        #region Constructors
+    private void calculateSegmentsAngles()
+    {
+        var total = Segments.Sum(x => x.Value);
 
-        /// <summary>
-        /// PieChart
-        /// </summary>
-        public PieChart()
+        foreach (var segment in Segments)
         {
-            setDefaults();
+            segment.Angle = (float)(segment.Value * 360 / total);
+        }
+    }
+
+    private void createTemplate()
+    {
+        ContentByte.SaveState();
+        _template = ContentByte.CreateTemplate(_initialChartWidth, _initialChartHeight);
+        _template.SaveState();
+    }
+
+    private void drawArea()
+    {
+        if (_template is null)
+        {
+            throw new InvalidOperationException(message: "_template is null.");
         }
 
-        #endregion Constructors
+        _template.SetColorStroke(BorderColor);
+        _template.SetColorFill(BackgroundColor);
 
-        #region Properties
+        _template.Rectangle(x: 0, y: 0, _template.Width,
+            _template.Height);
 
-        /// <summary>
-        /// PieChart's area background color. Its default value is BaseColor.GRAY.
-        /// </summary>
-        public BaseColor BackgroundColor { set; get; }
+        _template.FillStroke();
+    }
 
-        /// <summary>
-        /// PieChart's area border color. Its default value is BaseColor.DARK_GRAY.
-        /// </summary>
-        public BaseColor BorderColor { set; get; }
-
-        /// <summary>
-        /// Label's bullet height. Its default value is 7.
-        /// </summary>
-        public float BulletHeight { set; get; }
-
-        /// <summary>
-        /// Label's bullet width. Its default value is 7.
-        /// </summary>
-        public float BulletWidth { set; get; }
-
-        /// <summary>
-        /// Drawing canvas
-        /// </summary>
-        public PdfContentByte ContentByte { set; get; }
-
-        /// <summary>
-        /// RTL or LTR. Its default value is LTR.
-        /// </summary>
-        public PdfRunDirection Direction { set; get; }
-
-        /// <summary>
-        /// PieChart's Margin from the edges. Its default value is 10.
-        /// </summary>
-        public float Margin { set; get; }
-
-        /// <summary>
-        /// Labels font. Use GenericFontProvider class to initialize it.
-        /// </summary>
-        public IPdfFont PdfFont { set; get; }
-
-        /// <summary>
-        /// PieChart's Radius. Its default value is 50f.
-        /// </summary>
-        public float Radius { set; get; }
-
-        /// <summary>
-        /// Segments of PieChart to draw.
-        /// </summary>
-        public IEnumerable<PieChartSegment> Segments { set; get; }
-
-        #endregion Properties
-
-        #region Methods
-
-        // Public Methods
-
-        /// <summary>
-        /// Draws a PieChart.
-        /// This method returns a vector image which can be painted on a table's cell or part of a page.
-        /// </summary>
-        /// <returns>An instance of iTextSharp.text.pdf.Image</returns>
-        public Image Draw()
+    private void drawCircle()
+    {
+        if (_template is null)
         {
-            sanityCheck();
-            calculateSegmentsAngles();
-            initValues();
-            createTemplate();
-            drawArea();
-            drawCircle();
-            drawSegments();
-            restoreStates();
-            return Image.GetInstance(_template);
+            throw new InvalidOperationException(message: "_template is null.");
         }
-        // Private Methods
 
-        private void calculateSegmentsAngles()
+        _template.SetLineWidth(value: 1f);
+        _template.Circle(_circleCenterX0, _circleCenterY0, _circleRadius);
+
+        _template.SetColorStroke(BaseColor.Gray);
+        _template.Stroke();
+        _template.SetLineWidth(value: 0f);
+    }
+
+    private void drawLabel(PieChartSegment segment)
+    {
+        if (_template is null)
         {
-            var total = Segments.Sum(x => x.Value);
-            foreach (var segment in Segments)
+            throw new InvalidOperationException(message: "_template is null.");
+        }
+
+        _template.SetColorStroke(segment.Color);
+        _template.SetColorFill(segment.Color);
+
+        _template.Rectangle(_circleCenterX0 + Radius + Margin, _labelY, BulletWidth,
+            BulletHeight);
+
+        _template.FillStroke();
+
+        ColumnText.ShowTextAligned(_template, Element.ALIGN_LEFT, PdfFont.FontSelector.Process(segment.Label),
+            _circleCenterX0 + Radius + (2 * Margin), _labelY, rotation: 0,
+            (int)Direction, arabicOptions: 0);
+
+        _labelY -= _labelRowsGap;
+    }
+
+    private void drawSegment(PieChartSegment segment)
+    {
+        var x1OnCircle = (float)(_circleCenterX0 + (Radius * Math.Cos(_startAngle * Math.PI / 180)));
+        var y1OnCircle = (float)(_circleCenterY0 + (Radius * Math.Sin(_startAngle * Math.PI / 180)));
+        _endAngle += segment.Percentage <= 50 ? segment.Angle : 180;
+        var x2 = (float)(_circleCenterX0 + (Radius * Math.Cos(_endAngle * Math.PI / 180)));
+        var y2 = (float)(_circleCenterY0 + (Radius * Math.Sin(_endAngle * Math.PI / 180)));
+
+        if (_template is null)
+        {
+            throw new InvalidOperationException(message: "_template is null.");
+        }
+
+        //draw the triangle within the circle
+        _template.SetColorStroke(segment.Color);
+        _template.SetColorFill(segment.Color);
+        _template.MoveTo(_circleCenterX0, _circleCenterY0);
+        _template.LineTo(x1OnCircle, y1OnCircle);
+        _template.LineTo(x2, y2);
+        _template.LineTo(_circleCenterX0, _circleCenterY0);
+        _template.FillStroke();
+
+        //draw the arc
+        _template.Arc(_circleCenterX0 - Radius, _circleCenterY0 - Radius, _circleCenterX0 + Radius,
+            _circleCenterY0 + Radius, _startAngle, segment.Percentage <= 50 ? segment.Angle : 180);
+
+        _template.FillStroke();
+    }
+
+    private void drawSegments()
+    {
+        foreach (var segment in Segments)
+        {
+            drawLabel(segment);
+
+            if (segment.Percentage.ApproxEquals(f2: 0))
             {
-                segment.Angle = (float)(segment.Value * 360 / total);
-            }
-        }
-
-        private void createTemplate()
-        {
-            ContentByte.SaveState();
-            _template = ContentByte.CreateTemplate(_initialChartWidth, _initialChartHeight);
-            _template.SaveState();
-        }
-
-        private void drawArea()
-        {
-            _template.SetColorStroke(BorderColor);
-            _template.SetColorFill(BackgroundColor);
-            _template.Rectangle(0, 0, _template.Width, _template.Height);
-            _template.FillStroke();
-        }
-
-        private void drawCircle()
-        {
-            _template.SetLineWidth(1f);
-            _template.Circle(_circleCenterX0, _circleCenterY0, _circleRadius);
-
-            _template.SetColorStroke(BaseColor.Gray);
-            _template.Stroke();
-            _template.SetLineWidth(0f);
-        }
-
-        private void drawLabel(PieChartSegment segment)
-        {
-            _template.SetColorStroke(segment.Color);
-            _template.SetColorFill(segment.Color);
-            _template.Rectangle(_circleCenterX0 + Radius + Margin, _labelY, BulletWidth, BulletHeight);
-            _template.FillStroke();
-
-            ColumnText.ShowTextAligned(
-                canvas: _template,
-                alignment: Element.ALIGN_LEFT,
-                phrase: PdfFont.FontSelector.Process(segment.Label),
-                x: _circleCenterX0 + Radius + (2 * Margin),
-                y: _labelY,
-                rotation: 0,
-                runDirection: (int)Direction,
-                arabicOptions: 0);
-
-            _labelY -= _labelRowsGap;
-        }
-
-        private void drawSegment(PieChartSegment segment)
-        {
-            var x1OnCircle = (float)(_circleCenterX0 + Radius * Math.Cos(_startAngle * Math.PI / 180));
-            var y1OnCircle = (float)(_circleCenterY0 + Radius * Math.Sin(_startAngle * Math.PI / 180));
-            _endAngle += segment.Percentage <= 50 ? segment.Angle : 180;
-            var x2 = (float)(_circleCenterX0 + Radius * Math.Cos(_endAngle * Math.PI / 180));
-            var y2 = (float)(_circleCenterY0 + Radius * Math.Sin(_endAngle * Math.PI / 180));
-
-            //draw the triangle within the circle
-            _template.SetColorStroke(segment.Color);
-            _template.SetColorFill(segment.Color);
-            _template.MoveTo(_circleCenterX0, _circleCenterY0);
-            _template.LineTo(x1OnCircle, y1OnCircle);
-            _template.LineTo(x2, y2);
-            _template.LineTo(_circleCenterX0, _circleCenterY0);
-            _template.FillStroke();
-
-            //draw the arc
-            _template.Arc(
-                _circleCenterX0 - Radius,
-                _circleCenterY0 - Radius,
-                _circleCenterX0 + Radius,
-                _circleCenterY0 + Radius,
-                _startAngle,
-                segment.Percentage <= 50 ? segment.Angle : 180);
-            _template.FillStroke();
-        }
-
-        private void drawSegments()
-        {
-            foreach (var segment in Segments)
-            {
-                drawLabel(segment);
-
-                if (segment.Percentage.ApproxEquals(0))
-                    continue;
-
-                drawSegment(segment);
-                drawWideSegment(segment);
-
-                _startAngle += segment.Angle;
-            }
-        }
-
-        private void drawWideSegment(PieChartSegment segment)
-        {
-            if (!(segment.Percentage > 50))
-            {
-                return;
+                continue;
             }
 
-            var triangleX1OnCircle = (float)(_circleCenterX0 + Radius * Math.Cos((_startAngle + 180) * Math.PI / 180));
-            var triangleY1OnCircle = (float)(_circleCenterY0 + Radius * Math.Sin((_startAngle + 180) * Math.PI / 180));
+            drawSegment(segment);
+            drawWideSegment(segment);
 
-            _endAngle += segment.Angle - 180;
-            var triangleX2OnCircle = (float)(_circleCenterX0 + Radius * Math.Cos(_endAngle * Math.PI / 180));
-            var triangleY2OnCircle = (float)(_circleCenterY0 + Radius * Math.Sin(_endAngle * Math.PI / 180));
-
-            _template.SetColorStroke(segment.Color);
-            _template.SetColorFill(segment.Color);
-
-            //draw the triangle within the circle
-            _template.MoveTo(_circleCenterX0, _circleCenterY0);
-            _template.LineTo(triangleX1OnCircle, triangleY1OnCircle);
-            _template.LineTo(triangleX2OnCircle, triangleY2OnCircle);
-            _template.LineTo(_circleCenterX0, _circleCenterY0);
-            _template.FillStroke();
-
-            //draw the arc
-            _template.Arc(_circleCenterX0 - Radius, _circleCenterY0 - Radius, _circleCenterX0 + Radius, _circleCenterY0 + Radius, _startAngle + 180, segment.Angle - 180);
-            _template.FillStroke();
+            _startAngle += segment.Angle;
         }
+    }
 
-        private float getMaxTextHeight()
+    private void drawWideSegment(PieChartSegment segment)
+    {
+        if (!(segment.Percentage > 50))
         {
-            var segment = Segments.OrderByDescending(x => x.Label.Length).First();
-            var firstFont = PdfFont.Fonts[0];
-            var baseFont = firstFont.BaseFont;
-            var ascend = baseFont.GetAscentPoint(segment.Label, PdfFont.Size);
-            var descend = baseFont.GetDescentPoint(segment.Label, PdfFont.Size);
-            var maxTextHeight = ascend - descend;
-            if (maxTextHeight.ApproxEquals(0))
-            {
-                throw new InvalidOperationException($"maxTextHeight with {firstFont.Familyname} is zero.");
-            }
-            return maxTextHeight;
+            return;
         }
 
-        private float getMaxTextWidth()
+        var triangleX1OnCircle = (float)(_circleCenterX0 + (Radius * Math.Cos((_startAngle + 180) * Math.PI / 180)));
+        var triangleY1OnCircle = (float)(_circleCenterY0 + (Radius * Math.Sin((_startAngle + 180) * Math.PI / 180)));
+
+        _endAngle += segment.Angle - 180;
+        var triangleX2OnCircle = (float)(_circleCenterX0 + (Radius * Math.Cos(_endAngle * Math.PI / 180)));
+        var triangleY2OnCircle = (float)(_circleCenterY0 + (Radius * Math.Sin(_endAngle * Math.PI / 180)));
+
+        if (_template is null)
         {
-            var segment = Segments.OrderByDescending(x => x.Label.Length).First();
-            var width = PdfFont.Fonts.First().BaseFont.GetWidthPoint(segment.Label, PdfFont.Size);
-            return width;
+            throw new InvalidOperationException(message: "_template is null.");
         }
 
-        private void initValues()
+        _template.SetColorStroke(segment.Color);
+        _template.SetColorFill(segment.Color);
+
+        //draw the triangle within the circle
+        _template.MoveTo(_circleCenterX0, _circleCenterY0);
+        _template.LineTo(triangleX1OnCircle, triangleY1OnCircle);
+        _template.LineTo(triangleX2OnCircle, triangleY2OnCircle);
+        _template.LineTo(_circleCenterX0, _circleCenterY0);
+        _template.FillStroke();
+
+        //draw the arc
+        _template.Arc(_circleCenterX0 - Radius, _circleCenterY0 - Radius, _circleCenterX0 + Radius,
+            _circleCenterY0 + Radius, _startAngle + 180, segment.Angle - 180);
+
+        _template.FillStroke();
+    }
+
+    private float getMaxTextHeight()
+    {
+        var segment = Segments.OrderByDescending(x => x.Label.Length).First();
+        var firstFont = PdfFont.Fonts[index: 0];
+        var baseFont = firstFont.BaseFont;
+        var ascend = baseFont.GetAscentPoint(segment.Label, PdfFont.Size);
+        var descend = baseFont.GetDescentPoint(segment.Label, PdfFont.Size);
+        var maxTextHeight = ascend - descend;
+
+        if (maxTextHeight.ApproxEquals(f2: 0))
         {
-            _startAngle = 0;
-            _endAngle = 0;
-
-            _circleRadius = Radius + 0.5f;
-            _circleCenterX0 = _circleRadius + Margin;
-
-            _labelRowsGap = getMaxTextHeight() * 1.5f;
-            _labelY = (Segments.Count() * _labelRowsGap) + (2 * Margin);
-
-            _initialChartWidth = getMaxTextWidth() + _circleCenterX0 + Radius + Margin + BulletWidth + (2 * Margin);
-
-            _initialChartHeight = _labelY + (2 * Margin);
-            var circleHeight = ((2 * _circleRadius) + (2 * Margin));
-            if (circleHeight > _initialChartHeight)
-            {
-                _initialChartHeight = circleHeight;
-            }
-
-            _circleCenterY0 = _initialChartHeight / 2;
+            throw new InvalidOperationException($"maxTextHeight with {firstFont.Familyname} is zero.");
         }
 
-        private void restoreStates()
+        return maxTextHeight;
+    }
+
+    private float getMaxTextWidth()
+    {
+        var segment = Segments.OrderByDescending(x => x.Label.Length).First();
+
+        return PdfFont.Fonts[index: 0].BaseFont.GetWidthPoint(segment.Label, PdfFont.Size);
+    }
+
+    private void initValues()
+    {
+        _startAngle = 0;
+        _endAngle = 0;
+
+        _circleRadius = Radius + 0.5f;
+        _circleCenterX0 = _circleRadius + Margin;
+
+        _labelRowsGap = getMaxTextHeight() * 1.5f;
+        _labelY = (Segments.Count() * _labelRowsGap) + (2 * Margin);
+
+        _initialChartWidth = getMaxTextWidth() + _circleCenterX0 + Radius + Margin + BulletWidth + (2 * Margin);
+
+        _initialChartHeight = _labelY + (2 * Margin);
+        var circleHeight = (2 * _circleRadius) + (2 * Margin);
+
+        if (circleHeight > _initialChartHeight)
         {
-            _template.RestoreState();
-            ContentByte.RestoreState();
+            _initialChartHeight = circleHeight;
         }
 
-        private void sanityCheck()
+        _circleCenterY0 = _initialChartHeight / 2;
+    }
+
+    private void restoreStates()
+    {
+        if (_template is null)
         {
-            if (PdfFont == null)
-                throw new NullReferenceException("`PdfFont` is null.");
-
-            if (ContentByte == null)
-                throw new NullReferenceException("`ContentByte` is null.");
-
-            if (Segments == null)
-                throw new NullReferenceException("`Segments` is null.");
-
-            if (!Segments.Any())
-                throw new InvalidOperationException("There is no PieChartSegment to draw.");
+            throw new InvalidOperationException(message: "_template is null.");
         }
 
-        private void setDefaults()
+        _template.RestoreState();
+        ContentByte.RestoreState();
+    }
+
+    private void sanityCheck()
+    {
+        if (PdfFont is null)
         {
-            Radius = 50f;
-            BulletHeight = 7;
-            BulletWidth = 7;
-            Margin = 10;
-            Direction = PdfRunDirection.LeftToRight;
-            BorderColor = BaseColor.DarkGray;
-            BackgroundColor = BaseColor.Gray;
+            throw new InvalidOperationException(message: "`PdfFont` is null.");
         }
 
-        #endregion Methods
+        if (ContentByte is null)
+        {
+            throw new InvalidOperationException(message: "`ContentByte` is null.");
+        }
+
+        if (Segments is null)
+        {
+            throw new InvalidOperationException(message: "`Segments` is null.");
+        }
+
+        if (!Segments.Any())
+        {
+            throw new InvalidOperationException(message: "There is no PieChartSegment to draw.");
+        }
     }
 }

@@ -1,40 +1,31 @@
 ﻿using PdfRpt.Core.Contracts;
 
-namespace PdfRpt.FluentInterface
+namespace PdfRpt.Core.FluentInterface;
+
+/// <summary>
+///     Template Builder Class.
+/// </summary>
+public class MainTableTemplateBuilder
 {
+    private readonly PdfReport _pdfReport;
+
     /// <summary>
-    /// Template Builder Class.
+    ///     ctor.
     /// </summary>
-    public class MainTableTemplateBuilder
-    {
-        readonly PdfReport _pdfReport;
+    /// <param name="pdfReport"></param>
+    public MainTableTemplateBuilder(PdfReport pdfReport) => _pdfReport = pdfReport;
 
-        /// <summary>
-        /// ctor.
-        /// </summary>
-        /// <param name="pdfReport"></param>
-        public MainTableTemplateBuilder(PdfReport pdfReport)
-        {
-            _pdfReport = pdfReport;
-        }
+    /// <summary>
+    ///     Sets a predefined template.
+    /// </summary>
+    /// <param name="template">selected template</param>
+    public void BasicTemplate(BasicTemplate template) => _pdfReport.DataBuilder.DefaultBasicTemplate(template);
 
-        /// <summary>
-        /// Sets a predefined template.
-        /// </summary>
-        /// <param name="template">selected template</param>
-        public void BasicTemplate(BasicTemplate template)
-        {
-            _pdfReport.DataBuilder.DefaultBasicTemplate(template);
-        }
-
-        /// <summary>
-        /// Sets the default template. 
-        /// It can be null. In this case a new BasicTemplateProvider based on the DefaultBasicTemplate will be used automatically.
-        /// </summary>
-        /// <param name="template">custom template</param>
-        public void CustomTemplate(ITableTemplate template)
-        {
-            _pdfReport.DataBuilder.Template = template;
-        }
-    }
+    /// <summary>
+    ///     Sets the default template.
+    ///     It can be null. In this case a new BasicTemplateProvider based on the DefaultBasicTemplate will be used
+    ///     automatically.
+    /// </summary>
+    /// <param name="template">custom template</param>
+    public void CustomTemplate(ITableTemplate template) => _pdfReport.DataBuilder.Template = template;
 }

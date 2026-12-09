@@ -1,92 +1,72 @@
-﻿using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using System.Xml.XPath;
 using PdfRpt.Core.Contracts;
 
-namespace PdfRpt.DataSources
+namespace PdfRpt.Core.DataSources;
+
+/// <summary>
+///     XML DataSource class
+/// </summary>
+public class XmlDataSource : IDataSource
 {
+    private readonly string _descendantsXPath;
+    private readonly IList<string> _xPathList;
+    private readonly string _xml;
+    private int _index;
+
     /// <summary>
-    /// XML DataSource class
+    ///     Converts the XML documents data to an IEnumerable of Pdf Cells Data
     /// </summary>
-    public class XmlDataSource : IDataSource
+    /// <param name="xml">XML document's content</param>
+    /// <param name="descendantsXPathSelect">Descendants XPath</param>
+    /// <param name="itemsXPathList">XPath list of the required items</param>
+    public XmlDataSource(string xml, string descendantsXPathSelect, IList<string> itemsXPathList)
     {
-        #region Fields (4)
+        _xml = xml;
+        _xPathList = itemsXPathList;
+        _descendantsXPath = descendantsXPathSelect;
+    }
 
-        private readonly string _descendantsXPath;
-        private readonly string _xml;
-        private readonly IList<string> _xPathList;
-        private int _index;
+    // Public Methods (1)
 
-        #endregion Fields
+    /// <summary>
+    ///     The data to render.
+    /// </summary>
+    /// <returns></returns>
+    public IEnumerable<IList<CellData>> Rows()
+    {
+        using var reader = new StringReader(_xml);
 
-        #region Constructors (1)
+        var xDoc = XDocument.Load(reader);
 
-        /// <summary>
-        /// Converts the XML documents data to an IEnumerable of Pdf Cells Data
-        /// </summary>
-        /// <param name="xml">XML document's content</param>
-        /// <param name="descendantsXPathSelect">Descendants XPath</param>
-        /// <param name="itemsXPathList">XPath list of the required items</param>
-        public XmlDataSource(string xml, string descendantsXPathSelect, IList<string> itemsXPathList)
+        foreach (var el in xDoc.XPathSelectElements(_descendantsXPath))
         {
-            _xml = xml;
-            _xPathList = itemsXPathList;
-            _descendantsXPath = descendantsXPathSelect;
-        }
+            var pdfCellData = new List<CellData>();
 
-        #endregion Constructors
-
-        #region Methods (1)
-
-        // Public Methods (1)
-
-        /// <summary>
-        /// The data to render.
-        /// </summary>
-        /// <returns></returns>
-        public IEnumerable<IList<CellData>> Rows()
-        {
-            using (var reader = new StringReader(_xml))
+            foreach (var item in _xPathList)
             {
-                var xDoc = XDocument.Load(reader);
-                var list = xDoc.XPathSelectElements(_descendantsXPath);
+                var value = "";
 
-                foreach (var el in list)
+                var dataEval = (IEnumerable<object>)el.XPathEvaluate(item);
+                var data = dataEval.FirstOrDefault();
+
+                value = data switch
                 {
-                    var pdfCellData = new List<CellData>();
-                    foreach (var item in _xPathList)
-                    {
-                        var value = string.Empty;
+                    XAttribute attribute => attribute.Value,
+                    XElement element => element.Value,
+                    _ => value
+                };
 
-                        var dataEval = (IEnumerable<object>)el.XPathEvaluate(item);
-                        var data = dataEval.FirstOrDefault();
-                        if (data is XAttribute attribute)
-                        {
-                            value = attribute.Value;
-                        }
-                        else
-                        {
-                            if (data is XElement element)
-                            {
-                                value = element.Value;
-                            }
-                        }
-
-                        pdfCellData.Add(new CellData
-                        {
-                            PropertyName = item,
-                            PropertyValue = value,
-                            PropertyIndex = _index++,
-                            PropertyType = value?.GetType()
-                        });
-                    }
-                    yield return pdfCellData;
-                }
+                pdfCellData.Add(new CellData
+                {
+                    PropertyName = item,
+                    PropertyValue = value,
+                    PropertyIndex = _index++,
+                    PropertyType = value?.GetType()
+                });
             }
-        }
 
-        #endregion Methods
+            yield return pdfCellData;
+        }
     }
 }

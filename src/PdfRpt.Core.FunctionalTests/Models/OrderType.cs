@@ -1,15 +1,12 @@
-﻿using System.ComponentModel;
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
 
-namespace PdfRpt.Core.FunctionalTests.Models
+public enum OrderType
 {
-    public enum OrderType
-    {
-        Ordinary,
+    Ordinary,
 
-        [Description("From Company A")]
-        FromCompanyA,
+    [System.ComponentModel.Description(description: "From Company A")]
+    FromCompanyA,
 
-        [Description("From Company B")]
-        FromCompanyB
-    }
+    [System.ComponentModel.Description(description: "From Company B")]
+    FromCompanyB
 }

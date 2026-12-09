@@ -1,41 +1,35 @@
-﻿using System;
-using System.Collections.Generic;
-using PdfRpt.Core.Contracts;
+﻿using PdfRpt.Core.Contracts;
 
-namespace PdfRpt.FluentInterface
+namespace PdfRpt.Core.FluentInterface;
+
+/// <summary>
+///     MainTable Columns Builder Class.
+/// </summary>
+public class MainTableColumnsBuilder
 {
     /// <summary>
-    /// MainTable Columns Builder Class.
+    ///     ctor.
     /// </summary>
-    public class MainTableColumnsBuilder
+    public MainTableColumnsBuilder() => PdfColumns = new List<ColumnAttributes>();
+
+    /// <summary>
+    ///     Defining how a property of MainTableDataSource should be rendered as a column's cell.
+    /// </summary>
+    internal IList<ColumnAttributes> PdfColumns { get; }
+
+    /// <summary>
+    ///     Column Builder
+    /// </summary>
+    /// <param name="pdfColumnAttributesBuilder"></param>
+    public void AddColumn(Action<ColumnAttributesBuilder> pdfColumnAttributesBuilder)
     {
-        readonly IList<ColumnAttributes> _pdfColumns;
-
-        /// <summary>
-        /// Defining how a property of MainTableDataSource should be rendered as a column's cell.
-        /// </summary>
-        internal IList<ColumnAttributes> PdfColumns
+        if (pdfColumnAttributesBuilder is null)
         {
-            get { return _pdfColumns; }
+            throw new ArgumentNullException(nameof(pdfColumnAttributesBuilder));
         }
 
-        /// <summary>
-        /// ctor.
-        /// </summary>
-        public MainTableColumnsBuilder()
-        {
-            _pdfColumns = new List<ColumnAttributes>();
-        }
-
-        /// <summary>
-        /// Column Builder
-        /// </summary>
-        /// <param name="pdfColumnAttributesBuilder"></param>
-        public void AddColumn(Action<ColumnAttributesBuilder> pdfColumnAttributesBuilder)
-        {
-            var builder = new ColumnAttributesBuilder();
-            pdfColumnAttributesBuilder(builder);
-            _pdfColumns.Add(builder.PdfColumnAttributes);
-        }
+        var builder = new ColumnAttributesBuilder();
+        pdfColumnAttributesBuilder(builder);
+        PdfColumns.Add(builder.PdfColumnAttributes);
     }
 }

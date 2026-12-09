@@ -1,35 +1,23 @@
-﻿using System;
-using PdfRpt.Core.Contracts;
-using PdfRpt.FooterTemplates;
+﻿using PdfRpt.Core.Contracts;
+using PdfRpt.Core.FooterTemplates;
 
-namespace PdfRpt.FluentInterface
+namespace PdfRpt.Core.FluentInterface;
+
+/// <summary>
+///     Defines dynamic footer of the pages by using iTextSharp's limited HTML to PDF capabilities (HTMLWorker class).
+/// </summary>
+public class HtmlFooterProviderBuilder
 {
+    internal HtmlFooterProvider HtmlFooterProvider { get; } = new();
+
     /// <summary>
-    /// Defines dynamic footer of the pages by using iTextSharp's limited HTML to PDF capabilities (HTMLWorker class).
+    ///     Properties of page footers.
     /// </summary>
-    public class HtmlFooterProviderBuilder
-    {
-        private readonly HtmlFooterProvider _builder = new HtmlFooterProvider();
+    public void PageFooterProperties(FooterBasicProperties properties)
+        => HtmlFooterProvider.FooterProperties = properties;
 
-        internal HtmlFooterProvider HtmlFooterProvider
-        {
-            get { return _builder; }
-        }
-
-        /// <summary>
-        /// Properties of page footers.
-        /// </summary>
-        public void PageFooterProperties(FooterBasicProperties properties)
-        {
-            _builder.FooterProperties = properties;
-        }
-
-        /// <summary>
-        /// Returns dynamic HTML content of the page footer.
-        /// </summary>
-        public void AddPageFooter(Func<FooterData, string> footer)
-        {
-            _builder.AddPageFooter = footer;
-        }
-    }
+    /// <summary>
+    ///     Returns dynamic HTML content of the page footer.
+    /// </summary>
+    public void AddPageFooter(Func<FooterData, string> footer) => HtmlFooterProvider.AddPageFooter = footer;
 }

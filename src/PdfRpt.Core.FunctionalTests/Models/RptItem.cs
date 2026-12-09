@@ -1,10 +1,10 @@
-﻿
-namespace PdfRpt.Core.FunctionalTests.Models
+﻿namespace PdfRpt.Core.FunctionalTests.Models;
+
+public class RptItem
 {
-    public class RptItem
-    {
-        public int Id { set; get; }
-        public string Name { set; get; }
-        public double Value { set; get; }
-    }
+    public int Id { get; set; }
+
+    public required string Name { get; set; }
+
+    public double Value { get; set; }
 }

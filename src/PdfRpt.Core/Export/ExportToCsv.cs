@@ -1,131 +1,125 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using System.Text;
+﻿using System.Text;
 using PdfRpt.Core.Contracts;
 using PdfRpt.Core.Helper;
+#if NET40
+using PdfRpt.Core.Core.Helper;
+#endif
 
-namespace PdfRpt.Export
+namespace PdfRpt.Core.Export;
+
+/// <summary>
+///     CSV DataExporter
+/// </summary>
+public class ExportToCsv : IDataExporter
 {
+    private readonly StringBuilder _sb;
+    private IList<ColumnAttributes>? _pdfColumnsAttributes;
+
     /// <summary>
-    /// CSV DataExporter
+    ///     ctor.
     /// </summary>
-    public class ExportToCsv : IDataExporter
+    public ExportToCsv() => _sb = new StringBuilder();
+
+    /// <summary>
+    ///     Sets or gets the produced file's description.
+    /// </summary>
+    public string? Description { get; set; }
+
+    /// <summary>
+    ///     Sets or gets the produced file's name.
+    /// </summary>
+    public string? FileName { get; set; }
+
+    // Public Methods 
+
+    /// <summary>
+    ///     Fires before closing the document
+    /// </summary>
+    /// <returns>returns the final produced file stream</returns>
+    public byte[] ClosingDocument() => Encoding.UTF8.GetBytes(_sb.ToString());
+
+    /// <summary>
+    ///     Fires when the document is opened.
+    /// </summary>
+    /// <param name="pdfColumnsAttributes">Sets columns definitions of the current report at startup</param>
+    /// <param name="documentPreferences">Document settings.</param>
+    public void DocumentOpened(IList<ColumnAttributes>? pdfColumnsAttributes, DocumentPreferences documentPreferences)
     {
-        #region Fields
+        _pdfColumnsAttributes = pdfColumnsAttributes;
+        initWriter();
+    }
 
-        readonly StringBuilder _sb;
-        IList<ColumnAttributes> _pdfColumnsAttributes;
-
-        #endregion Fields
-
-        #region Constructors
-
-        /// <summary>
-        /// ctor.
-        /// </summary>        
-        public ExportToCsv()
+    /// <summary>
+    ///     Fires after adding a row to the main table.
+    /// </summary>
+    /// <param name="cellsData">cells data</param>
+    /// <param name="isNewGroupStarted">Indicates starting a new group</param>
+    public void RowAdded(IList<CellData> cellsData, bool isNewGroupStarted)
+    {
+        if (cellsData is null)
         {
-            _sb = new StringBuilder();
+            throw new ArgumentNullException(nameof(cellsData));
         }
 
-        #endregion Constructors
-
-        #region Properties
-
-        /// <summary>
-        /// Sets or gets the produced file's description.
-        /// </summary>
-        public string Description { set; get; }
-
-        /// <summary>
-        /// Sets or gets the produced file's name.
-        /// </summary>
-        public string FileName { set; get; }
-
-        #endregion Properties
-
-        #region Methods
-
-        // Public Methods 
-
-        /// <summary>
-        /// Fires before closing the document
-        /// </summary>
-        /// <returns>returns the final produced file stream</returns>
-        public byte[] ClosingDocument()
+        foreach (var item in cellsData)
         {
-            return Encoding.UTF8.GetBytes(_sb.ToString());
-        }
-
-        /// <summary>
-        /// Fires when the document is opened.
-        /// </summary>
-        /// <param name="pdfColumnsAttributes">Sets columns definitions of the current report at startup</param>
-        /// <param name="documentPreferences">Document settings.</param>
-        public void DocumentOpened(IList<ColumnAttributes> pdfColumnsAttributes, DocumentPreferences documentPreferences)
-        {
-            _pdfColumnsAttributes = pdfColumnsAttributes;
-            initWriter();
-        }
-
-        /// <summary>
-        /// Fires after adding a row to the main table.
-        /// </summary>
-        /// <param name="cellsData">cells data</param>
-        /// <param name="isNewGroupStarted">Indicates starting a new group</param>
-        public void RowAdded(IList<CellData> cellsData, bool isNewGroupStarted)
-        {
-            foreach (var item in cellsData)
+            if (isByteArray(item))
             {
-                if (isByteArray(item))
-                {
-                    _sb.Append(makeValueCsvFriendly("[BLOB]")).Append(",");
-                }
-                else if (!string.IsNullOrEmpty(item.FormattedValue))
-                {
-                    _sb.Append(makeValueCsvFriendly(item.FormattedValue.ToSafeString())).Append(",");
-                }
-                else
-                {
-                    _sb.Append(makeValueCsvFriendly(item.PropertyValue)).Append(",");
-                }
+                _sb.Append(makeValueCsvFriendly(value: "[BLOB]")).Append(value: ',');
             }
-            _sb.AppendLine();
-        }
-
-        // Private Methods
-
-        private void initWriter()
-        {
-            foreach (string field in _pdfColumnsAttributes.Select(x => x.PropertyName).ToList())
-                _sb.Append(makeValueCsvFriendly(field)).Append(",");
-
-            _sb.AppendLine();
-        }
-
-        private static bool isByteArray(CellData item)
-        {
-            return (item.PropertyValue != null) &&
-                   (item.PropertyValue.GetType() == typeof(byte[]));
-        }
-
-        private static string makeValueCsvFriendly(object value)
-        {
-            if (value == null) return string.Empty;
-            if (value is DateTime)
+            else if (!string.IsNullOrEmpty(item.FormattedValue))
             {
-                if (((DateTime)value).TimeOfDay.TotalSeconds.ApproxEquals(0))
-                    return ((DateTime)value).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                return ((DateTime)value).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+                _sb.Append(makeValueCsvFriendly(item.FormattedValue.ToSafeString())).Append(value: ',');
             }
-            var output = value.ToString();
-            if (output.Contains(",") || output.Contains("\""))
-                output = '"' + output.Replace("\"", "\"\"") + '"';
-            return output;
+            else
+            {
+                _sb.Append(makeValueCsvFriendly(item.PropertyValue)).Append(value: ',');
+            }
         }
 
-        #endregion Methods
+        _sb.AppendLine();
+    }
+
+    // Private Methods
+
+    private void initWriter()
+    {
+        foreach (var field in _pdfColumnsAttributes?.Select(x => x.PropertyName).ToList() ?? [])
+        {
+            _sb.Append(makeValueCsvFriendly(field)).Append(value: ',');
+        }
+
+        _sb.AppendLine();
+    }
+
+    private static bool isByteArray(CellData item)
+        => item.PropertyValue is not null && item.PropertyValue.GetType() == typeof(byte[]);
+
+    private static string makeValueCsvFriendly(object? value)
+    {
+        if (value is null)
+        {
+            return "";
+        }
+
+        if (value is DateTime dateTime)
+        {
+            if (dateTime.TimeOfDay.TotalSeconds.ApproxEquals(d2: 0))
+            {
+                return dateTime.ToString(format: "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
+
+            return dateTime.ToString(format: "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        }
+
+        var output = Invariant($"{value}");
+
+        if (output.Contains(value: ",", StringComparison.Ordinal) ||
+            output.Contains(value: "\"", StringComparison.Ordinal))
+        {
+            output = $"\"{output.Replace(oldValue: "\"", newValue: "\"\"", StringComparison.Ordinal)}\"";
+        }
+
+        return output;
     }
 }
