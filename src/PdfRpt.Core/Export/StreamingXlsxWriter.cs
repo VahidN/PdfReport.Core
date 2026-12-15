@@ -339,6 +339,9 @@ internal sealed class StreamingXlsxWriter : IDisposable
 
         // بستن استریم فشرده موقت سطرها
         _sheetRowsWriter.Flush();
+        _sheetRowsWriter.Dispose();
+        _sheetRowsWriter = null;
+		
         _sheetRowsCompressor.Dispose();
         _sheetRowsCompressor = null;
 
