@@ -3,7 +3,7 @@
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.355" />
     <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364"/>
     <PackageVersion Include="IDisposableAnalyzers" Version="4.0.8" />
-    <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.1.1" />
 	
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" PrivateAssets="All" />
 	
